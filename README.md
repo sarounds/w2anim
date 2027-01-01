@@ -6,7 +6,7 @@ vertical profiles and time series data.
 
 ## Current Version
 
-Version 1.8.1 [13-Sep-2026] is the current version.
+Version 1.8.2 [1-Jan-2027] is the current version.
 
 
 ## Overview / Description
@@ -74,7 +74,7 @@ Questions about The W2 Animator may be directed to the primary author
 Developing The W2 Animator as a data visualization tool has been
 a hobby and obsession, and I am happy to make it available for free
 to the W2 user community.  Although this software is absolutely free
-of charge, it is my hope that some users of The W2 Animator, perhaps
+of charge, it is my hope that users of The W2 Animator, perhaps
 particularly those who may be using it as part of a business, will
 choose to independently support higher education in some fashion.
 Two worthy funds that might be considered are:
@@ -181,12 +181,12 @@ for more details.
 
 The W2 Animator may be cited through the software or the user manual. Examples are:
 
-- Rounds, S.A., 2026, The W2 Animator, version 1.8.1: Software
-  available from GitHub repository, accessed September 13, 2026, at
+- Rounds, S.A., 2027, The W2 Animator, version 1.8.2: Software
+  available from GitHub repository, accessed January 1, 2027, at
   https://github.com/sarounds/w2anim/.
 
-- Rounds, S.A., 2026, The W2 Animator User Manual (version
-  1.8.1): GitHub website, 184 p., accessed September 13, 2026, at
+- Rounds, S.A., 2027, The W2 Animator User Manual (version
+  1.8.2): GitHub website, 186 p., accessed January 1, 2027, at
   https://github.com/sarounds/w2anim/.
 
 

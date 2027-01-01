@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  Data Input and Manipulation Routines
-#  Copyright (c) 2022-2026, Stewart A. Rounds
+#  Copyright (c) 2022-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -127,7 +127,7 @@ sub scan_profile {
 
 #   Start by reading the expected metadata:
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
 
@@ -254,7 +254,7 @@ sub read_profile {
 #   Start by reading the expected metadata:
     $fh_pos = 0;
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         last if ($date_found);
@@ -341,7 +341,7 @@ sub read_profile {
 #   Need to apply a consistent date format, either YYYYMMDD or YYYYMMDDHHmm.
     if ($date_only) {
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             ($date_found, $date_only) = &found_date($line);
             last if ($date_found && ! $date_only);
@@ -354,7 +354,7 @@ sub read_profile {
 #   For fixed-depth or fixed-elevation data, just the profile values are expected.
 #   For paired profile data, expect pairs of depth,value or elevation,value data.
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         next if (! $date_found);
@@ -585,7 +585,7 @@ sub scan_release_rates {
 
 #   Start by reading the expected metadata:
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
 
@@ -687,7 +687,7 @@ sub read_release_rates {
 #   Start by reading the expected metadata:
     $fh_pos = 0;
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         last if ($date_found);
@@ -758,7 +758,7 @@ sub read_release_rates {
 #   Need to apply a consistent date format, either YYYYMMDD or YYYYMMDDHHmm.
     if ($date_only) {
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             ($date_found, $date_only) = &found_date($line);
             last if ($date_found && ! $date_only);
@@ -769,7 +769,7 @@ sub read_release_rates {
 
 #   Read the data. Expect date, then release rates for each outlet.
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         next if (! $date_found);
@@ -943,7 +943,7 @@ sub determine_ts_type {
     if ($line =~ /^\# \/\/UNITED STATES GEOLOGICAL SURVEY       https/) {
         while (defined($line = <$fh>)) {
             if ($line =~ /\# \/\/TIMESERIES IDENTIFIER=/) {
-                chomp $line;
+                $line =~ s/\R\z//;
                 $parms[0] = substr($line,26);
                 $parms[0] =~ s/^"//;
                 $parms[0] =~ s/"$//;
@@ -972,7 +972,7 @@ sub determine_ts_type {
     if ($file_type eq "" && $line =~ /\#.* by AQUARIUS Time-Series /) {
         while (defined($line = <$fh>)) {
             if ($line =~ /\# Time-series identifier: /) {
-                chomp $line;
+                $line =~ s/\R\z//;
                 $parms[0] = substr($line,26);
                 next;
             }
@@ -996,13 +996,13 @@ sub determine_ts_type {
 #   Check for a Dataquery format
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^Date Time,/) {
-        chomp $line;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         @parms = split(/,/, substr($line,10));
         $lines_left = 10;    # look at only the first 10 lines
         while ($lines_left > 0 && defined($line = <$fh>)) {
             $lines_left--;
-            chomp $line;
+            $line   =~ s/\R\z//;
             $line   =~ s/,+$//;
             @fields = split(/,/, $line);
             ($date_found, $date_only) = &found_date($line);
@@ -1022,11 +1022,11 @@ sub determine_ts_type {
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^\# ---------------------------------- WARNING ----------/) {
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\#\s+TS_ID\s+Parameter\s+.*Description/) {
                 $pos  = index($line, "Description");
                 $line = <$fh>;
-                chomp $line;
+                $line =~ s/\R\z//;
                 $line =~ s/^\"|\"$//g;
                 $parms[0] = substr($line,$pos);
                 next;
@@ -1048,7 +1048,7 @@ sub determine_ts_type {
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^\# -------------------- USGS Water Data Retrieval ----------/) {
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\"?\#\s+Parameter Name:\s+/) {
                 $line =~ s/^\"|\"$//g;
                 ($parms[0] = $line) =~ s/^\#\s+Parameter Name:\s+([^\s].*)$/$1/;
@@ -1069,12 +1069,12 @@ sub determine_ts_type {
 
 #   Check for the USGS Data Grapher format
     $line = <$fh>;
-    chomp $line;
+    $line =~ s/\R\z//;
     if ($file_type eq "" && $line =~ /Data from U.S. Geological Survey \(USGS\)\.$/) {
         $count = 0;
         $lines_left = 100;    # limit search to the first 100 lines
         while ($lines_left > 0 && defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $lines_left--;
             if ($line =~ /Table created /) {
                 $count++;
@@ -1084,7 +1084,7 @@ sub determine_ts_type {
                 $count++;
                 while ($lines_left > 0 && defined($line = <$fh>)) {
                     $lines_left--;
-                    chomp $line;
+                    $line =~ s/\R\z//;
                     $line =~ s/^\#//;
                     $line =~ s/^\s+//;
                     last if ($line eq "");
@@ -1112,7 +1112,7 @@ sub determine_ts_type {
     if ($file_type eq ""
           && $line =~ /^\# -------------------- USACE Corps Water Management System ----------/) {
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\"?\#\s+Parameter Name:\s+/) {
                 $line =~ s/^\"|\"$//g;
                 ($parms[0] = $line) =~ s/^\#\s+Parameter Name:\s+([^\s].*)$/$1/;
@@ -1137,8 +1137,8 @@ sub determine_ts_type {
         while (defined($line = <$fh>)) {
             next if ($line =~ /^\#/);
             if ($line =~ /^JDAY,SEG,HRTS,ADER,EEFR,EEFN,EFLW,EFSW,EFCI,EFCO,EFBR,EFEO,EFEI,SHAD,WTDR,MWID/) {
-                chomp $line;
-                @parms     = split(/,/, substr($line,9));
+                $line  =~ s/\R\z//;
+                @parms = split(/,/, substr($line,9));
                 $file_type = "W2 Heat Fluxes format";
                 last;
             }
@@ -1167,7 +1167,7 @@ sub determine_ts_type {
                 } elsif ($line2 =~ /are flow-weighted averages/) {
                     $file_type = "W2 Daily FlowTemp.dat format";
                 }
-                chomp $line;
+                $line   =~ s/\R\z//;
                 $nextra = (length($line) -44) /9;
                 @parms  = qw(Qmean Tmax Tmean Tmin);
                 $line   = substr($line,44);
@@ -1199,7 +1199,7 @@ sub determine_ts_type {
                 } elsif ($line2 =~ /are flow-weighted averages/) {
                     $file_type = "W2 Subdaily FlowTemp2.dat format";
                 }
-                chomp $line;
+                $line   =~ s/\R\z//;
                 $nextra = (length($line) -32) /9;
                 @parms  = qw(FLOW TEMP);
                 $line   = substr($line,32);
@@ -1219,7 +1219,7 @@ sub determine_ts_type {
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^JDAY,DLT\(s\),ELWS\(m\),T2\(C\),U/) {
         $file_type = "W2 TSR format";
-        chomp $line;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         @parms = split(/,/, substr($line,5));
         $nl = 0;
@@ -1236,18 +1236,18 @@ sub determine_ts_type {
                              $line =~ /^\$STR WITHDRAWAL AT SEG/)) {
         $file_type = "W2 Outflow CSV format";
         if ($line =~ /^\$Concentration/ || $line =~ /^Derived/ || $line =~ /^\$STR WITHDRAWAL/) {
-            $line = <$fh>;
-            $line = <$fh>;   # check headers on third line
-            chomp $line;
+            $line  = <$fh>;
+            $line  = <$fh>;   # check headers on third line
+            $line  =~ s/\R\z//;
             $line  =~ s/,+$//;
             @parms = split(/,/, substr($line,5));
             $nl = 0;
         } else {
             $parm = ($line =~ /^\$Flow/) ? "Flow" : "Temperature";
-            $line = <$fh>;
-            $line = <$fh>;
-            $line = <$fh>;   # check number of fields on fourth line
-            chomp $line;
+            $line  = <$fh>;
+            $line  = <$fh>;
+            $line  = <$fh>;   # check number of fields on fourth line
+            $line  =~ s/\R\z//;
             $line  =~ s/,+$//;
             @parms = split(/,/, $line);
             shift @parms;   # remove the JDAY field
@@ -1263,7 +1263,7 @@ sub determine_ts_type {
 #   Check for the W2 Layer Outflow CSV format
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^Flow layers file for segment /) {
-        chomp $line;
+        $line =~ s/\R\z//;
         ($seg = $line) =~ s/^Flow layers file for segment (\d+)/$1/;
         $line = <$fh>;
         if ($line =~ /^Output is JDAY, total outflow, WS elev, and layer outflows starting /) {
@@ -1281,7 +1281,7 @@ sub determine_ts_type {
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^JDAY,SEG\s+?\d+,SEG\s+?\d+,SEG\s+?\d+/) {
         $file_type = "W2 Water Level (wl) format";
-        chomp $line;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         $line  =~ s/,SEG$//;
         @parms = split(/,/, substr($line,5));
@@ -1298,8 +1298,8 @@ sub determine_ts_type {
     if ($file_type eq "" && $line =~ /^ Branch:,.*, \# of structures:,.*, outlet temperatures$/) {
         $file_type = "W2 Structure Outflow format";
         (undef,undef,undef,$nout,undef) = split(/,/, $line);
-        $line = <$fh>;
-        chomp $line;
+        $line  = <$fh>;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         @parms = split(/,/, $line);
         if ((shift @parms) =~ /JDAY/ && $#parms +1 == 3*$nout) {
@@ -1324,10 +1324,10 @@ sub determine_ts_type {
     $line = <$fh>;
     if ($file_type eq "" && $line =~ /^ Withdrawals: \# of withdrawals:.* outlet temperatures$/) {
         $file_type = "W2 Withdrawal Outflow format";
-        chomp $line;
+        $line  =~ s/\R\z//;
         ($nout = $line) =~ s/ Withdrawals: \# of withdrawals:(\d+) outlet temperatures/$1/;
-        $line = <$fh>;
-        chomp $line;
+        $line  = <$fh>;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         @parms = split(/,/, $line);
         if ((shift @parms) =~ /JDAY/ && $#parms +1 == 3*$nout) {
@@ -1355,7 +1355,7 @@ sub determine_ts_type {
         while ($lines_left > 0 && defined($line = <$fh>)) {
             $lines_left--;
             next if ($line =~ /^\#/);
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             @fields = split(/,/, $line);
             if ($#fields >= 1 && ($fields[0] eq "DateTime" || $fields[0] eq "Date"
@@ -1391,7 +1391,7 @@ sub determine_ts_type {
         $line = <$fh>;
         $line = <$fh>;
         $line = <$fh>;    # check fourth line for number of fields
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         @fields = split(/,/, $line);
         if ($#fields >= 1 && $fields[0] =~ /\s*\d+\.?\d?\s*/
@@ -1416,7 +1416,7 @@ sub determine_ts_type {
         $line = <$fh>;
         $line = <$fh>;
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         if (length($line) >= 16) {
             $fields[0] = substr($line,0,8);
             $fields[1] = substr($line,8,8);
@@ -1499,7 +1499,7 @@ sub read_timeseries {
             return &pop_up_error($parent, "Incorrect file type ($file_type):\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\# \/\/TIMESERIES IDENTIFIER=/) {
                 $ts_id = substr($line,26);
                 $ts_id =~ s/^"//;
@@ -1543,7 +1543,7 @@ sub read_timeseries {
         }
         $subdaily = 0;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\# Time-series identifier: /) {
                 $ts_id = substr($line,26);
                 if ($ts_id ne $parm) {
@@ -1589,14 +1589,14 @@ sub read_timeseries {
         if ($line !~ /^Date Time,/) {
             return &pop_up_error($parent, "Incorrect file type ($file_type):\n$file");
         }
-        chomp $line;
+        $line   =~ s/\R\z//;
         @fields = split(/,/, $line);
         $value_field = &list_match($parm, @fields);
         if ($value_field == -1) {
             return &pop_up_error($parent, "Parameter mismatch ($parm):\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($date_found, $date_only) = &found_date($line);
             next if (! $date_found);
             @fields = split(/,/, $line);
@@ -1627,13 +1627,13 @@ sub read_timeseries {
         }
         $daily = $tscode = -999;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\#\s+TS_ID\s+Parameter\s+.*Description/) {
                 $pos   = index($line, "Description");
                 $daily = ($line =~ /Parameter\s+Statistic/) ? 1 : 0;
                 $line  = <$fh>;
-                chomp $line;
-                $line =~ s/^\"|\"$//g;
+                $line  =~ s/\R\z//;
+                $line  =~ s/^\"|\"$//g;
                 if ($parm ne substr($line,$pos)) {
                     return &pop_up_error($parent, "Parameter mismatch ($parm):\n$file");
                 }
@@ -1662,7 +1662,7 @@ sub read_timeseries {
             return &pop_up_error($parent, "Metadata mismatch on parameter info ($parm):\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line   =~ s/\R\z//;
             @fields = split(/\t|,/, $line);
             ($date_found, $date_only) = &found_date($fields[2]);
             next if (! $date_found);
@@ -1693,7 +1693,7 @@ sub read_timeseries {
         }
         $daily = -999;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\"?\#\s+Parameter Name:\s+/) {
                 $line =~ s/^\"|\"$//g;
                 ($ptest = $line) =~ s/^\#\s+Parameter Name:\s+([^\s].*)$/$1/;
@@ -1712,7 +1712,7 @@ sub read_timeseries {
             return &pop_up_error($parent, "Metadata mismatch on statistic:\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line   =~ s/\R\z//;
             @fields = split(/\t|,/, $line);
             ($date_found, $date_only) = &found_date($fields[0]);
             next if (! $date_found);
@@ -1738,18 +1738,18 @@ sub read_timeseries {
 
     } elsif ($file_type eq "USGS Data Grapher format") {
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         if ($line !~ /Data from U.S. Geological Survey \(USGS\)\.$/) {
             return &pop_up_error($parent, "Incorrect file type ($file_type):\n$file");
         }
         $lines_left = 100;    # limit search to the first 100 lines
         while ($lines_left > 0 && defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $lines_left--;
             if ($line =~ /Parameters:$/) {
                 while ($lines_left > 0 && defined($line = <$fh>)) {
                     $lines_left--;
-                    chomp $line;
+                    $line =~ s/\R\z//;
                     $line =~ s/^\#//;
                     $line =~ s/^\s+//;
                     last if ($line eq "");
@@ -1764,7 +1764,7 @@ sub read_timeseries {
             return &pop_up_error($parent, "Parameter mismatch ($parm):\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\#//;
             $line =~ s/^\s+//;
             next if ($line eq "");
@@ -1798,7 +1798,7 @@ sub read_timeseries {
         }
         $daily = -999;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^\"?\#\s+Parameter Name:\s+/) {
                 $line =~ s/^\"|\"$//g;
                 ($ptest = $line) =~ s/^\#\s+Parameter Name:\s+([^\s].*)$/$1/;
@@ -1816,7 +1816,7 @@ sub read_timeseries {
             return &pop_up_error($parent, "Metadata mismatch on time interval:\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line   =~ s/\R\z//;
             @fields = split(/\t|,/, $line);
             ($date_found, $date_only) = &found_date($fields[0]);
             next if (! $date_found);
@@ -1848,7 +1848,7 @@ sub read_timeseries {
             while ($lines_left > 0 && defined($line = <$fh>)) {
                 $lines_left--;
                 next if ($line =~ /^\#/);
-                chomp $line;
+                $line =~ s/\R\z//;
                 $line =~ s/,+$//;
                 @fields = split(/,/, $line);
                 if ($#fields >= 1 && ($fields[0] eq "DateTime" || $fields[0] eq "Date"
@@ -1863,7 +1863,7 @@ sub read_timeseries {
         }
         while (defined($line = <$fh>)) {
             next if ($line =~ /^\#/);
-            chomp $line;
+            $line =~ s/\R\z//;
             ($date_found, $date_only) = &found_date($line);
             next if (! $date_found);
             @fields = split(/,/, $line);

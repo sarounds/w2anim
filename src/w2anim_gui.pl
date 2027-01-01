@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  Perl Tcl/Tk Interface
-#  Copyright (c) 2022-2026, Stewart A. Rounds
+#  Copyright (c) 2022-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -354,9 +354,12 @@ unless (eval "use Math::Bezier; 1") {
 #  properly working fork, so the Win32 calls are needed.
 # Use the Win32::GUI module to minimize or show the command prompt window.
 #
-if ( $^O =~ /MSWin32/i ) {
-    require Win32::Process;
-    use Win32::GUI;
+BEGIN {
+    if ( $^O =~ /MSWin32/i ) {
+        require Win32::Process;
+        require Win32::GUI;
+        Win32::GUI->import();
+    }
 }
 
 #
@@ -367,7 +370,7 @@ our (
      $load_w2a, $LWP_OK, $main, $Mon_DD_YYYY_fmt, $pixels_per_pt, $prog_path,
      $version, $warning_window,
 
-     @color_scheme_names, @color_scheme_names2, @conv_types,
+     @available_fonts, @color_scheme_names, @color_scheme_names2, @conv_types,
      @cwms_location_kinds, @days_in_month, @full_color_schemes, @mon_names,
      @tz_offsets, @usgs_pcodes, @valid_nc, @valid_nc_alt,
 
@@ -430,10 +433,9 @@ my (
     $w2tdmap_rev_menu, $w2tdmap_setup_menu, $w2tdmap_undo_menu,
     $wdzone_setup_menu, $zoom_tb, $zoom_tip,
 
-    @animate_ids, @arrow_options, @arrow_type, @available_fonts,
-    @dates, @dtis_with_pdata, @ind_link_ids, @object_types, @part_shapes,
-    @search_dirs, @slant_options, @slant_type, @smooth_options, @smooth_type,
-    @text_anchors,
+    @animate_ids, @arrow_options, @arrow_type, @dates, @dtis_with_pdata,
+    @ind_link_ids, @object_types, @part_shapes, @search_dirs, @slant_options,
+    @slant_type, @smooth_options, @smooth_type, @text_anchors,
 
     %anc_props, %gr_props, %link_props, %props, %pt_props,
    );
@@ -536,15 +538,16 @@ $down_image  = Tkx::image_create_photo(-file => "${prog_path}images/down.png");
 # Get the available font list and a default font.
 # Create some default fonts.  Determine whether the symbol font is available.
 #
-($default_family, $have_symbol_font, @available_fonts)
-    = &create_fonts($main, $default_size);
+($default_family, $have_symbol_font) = &create_fonts($main, $default_size);
 
 #
 # Try to find the W2Anim user manual under the $prog_path directory.
 #
 $W2A_Manual = "";
 {   local $SIG{__WARN__} = sub { warn @_  unless $_[0] =~ /^Can't opendir/; };
-    @search_dirs = ( $prog_path );
+    @search_dirs = ();
+    push (@search_dirs, $prog_path . 'user_manual') if (-e $prog_path . 'user_manual');
+    push (@search_dirs, $prog_path);
     if ($FileFindObject) {
         $dir_tree = File::Find::Object->new({}, @search_dirs);
         while ($file = $dir_tree->next()) {
@@ -585,12 +588,12 @@ if ( $^O =~ /MSWin32/i ) {
 #                   C:\Program Files (x86)\FFmpeg
 #
 #   Linux/other:
-#     Ghostscript:  /usr/bin
+#     gs & ffmpeg:  /usr/bin
 #                   /usr/local/bin
 #                   /bin
-#     FFmpeg:       /usr/bin
-#                   /usr/local/bin
-#                   /bin
+#                   /usr/sbin
+#                   /usr/local/sbin
+#                   /sbin
 #
 $GS_PROG = $FFmpeg_PROG = "";
 $use_GS  = $use_FFmpeg  = 0;
@@ -663,45 +666,48 @@ if ( $^O =~ /MSWin32/i ) {
 } else {
     {   local $SIG{__WARN__} = sub { warn @_  unless $_[0] =~ /^Can't opendir/; };
         @search_dirs = ();
-        push (@search_dirs, '/usr/bin')       if (-e '/usr/bin');
-        push (@search_dirs, '/usr/local/bin') if (-e '/usr/local/bin');
-        push (@search_dirs, '/bin')           if (-e '/bin');
+        push (@search_dirs, '/usr/bin')        if (-e '/usr/bin');
+        push (@search_dirs, '/usr/local/bin')  if (-e '/usr/local/bin');
+        push (@search_dirs, '/bin')            if (-e '/bin');
+        push (@search_dirs, '/usr/sbin')       if (-e '/usr/sbin');
+        push (@search_dirs, '/usr/local/sbin') if (-e '/usr/local/sbin');
+        push (@search_dirs, '/sbin')           if (-e '/sbin');
         if ($#search_dirs >= 0) {
             if ($FileFindObject) {
                 $dir_tree = File::Find::Object->new({}, @search_dirs );
                 while ($file = $dir_tree->next()) {
                     if ($GS_PROG eq "") {
-                        $GS_PROG = $file if ($file =~ /gs$/);
+                        $GS_PROG = $file if ($file =~ /.*\/gs$/);
                     }
                     if ($FFmpeg_PROG eq "") {
-                        $FFmpeg_PROG = $file if ($file =~ /ffmpeg$/);
+                        $FFmpeg_PROG = $file if ($file =~ /.*\/ffmpeg$/);
                     }
                     last if ($GS_PROG ne "" && $FFmpeg_PROG ne "");
                 }
             } else {
                 foreach $search_dir (@search_dirs) {
-                    find( { wanted => sub { if ($_ =~ /gs$/) { $GS_PROG = $File::Find::name; }},
+                    find( { wanted => sub { if ($_ =~ /.*\/gs$/) { $GS_PROG = $File::Find::name; }},
                             no_chdir => 1 }, $search_dir);
-                    last if ($GS_PROG =~ /gs$/);
+                    last if ($GS_PROG =~ /.*\/gs$/);
                     $GS_PROG = "";
                 }
                 foreach $search_dir (@search_dirs) {
-                    find( { wanted => sub { if ($_ =~ /ffmpeg$/) { $FFmpeg_PROG = $File::Find::name; }},
+                    find( { wanted => sub { if ($_ =~ /.*\/ffmpeg$/) { $FFmpeg_PROG = $File::Find::name; }},
                             no_chdir => 1 }, $search_dir);
-                    last if ($FFmpeg_PROG =~ /ffmpeg$/);
+                    last if ($FFmpeg_PROG =~ /.*\/ffmpeg$/);
                     $FFmpeg_PROG = "";
                 }
             }
         }
         undef @search_dirs;
     }
-    if ($GS_PROG =~ /gs$/) {
+    if ($GS_PROG =~ /.*\/gs$/) {
         $use_GS  = 1;
     } else {
         $use_GS  = 0;
         $GS_PROG = "";
     }
-    if ($FFmpeg_PROG =~ /ffmpeg$/) {
+    if ($FFmpeg_PROG =~ /.*\/ffmpeg$/) {
         $use_FFmpeg  = 1;
     } else {
         $use_FFmpeg  = 0;
@@ -853,6 +859,7 @@ $canvas_xscroll->configure(-command => [$canvas, 'xview']);
 $canvas_yscroll->configure(-command => [$canvas, 'yview']);
 $main_frame->g_grid_rowconfigure(0, -weight => 1);
 $main_frame->g_grid_columnconfigure(0, -weight => 1);
+Tkx::update_idletasks();
 
 #
 # Allow the main window to be resized via window handles.
@@ -1208,6 +1215,7 @@ sub make_menubar {
                 $line = <$fh>;
                 if ($line =~ /^\# W2 Animator recent files list/) {
                     while (defined( $line = <$fh> )) {
+                        $line =~ s/\R\z//;
                         $line =~ s/^\s+//;
                         $line =~ s/\s+$//;
                         next if ($line =~ /^#/ || $line eq "");
@@ -3054,7 +3062,8 @@ sub popup_menu {
                     );
     }
 
-    $popmenu->post($X, $Y);
+  # $popmenu->post($X, $Y);
+    Tkx::tk___popup($popmenu, $X, $Y);
     &reset_bindings;
 }
 
@@ -3405,7 +3414,8 @@ sub edit_pts_menu {
                                     $points_menu->unpost();
                                   },
                 );
-    $points_menu->post($X+5, $Y+5);
+  # $points_menu->post($X+5, $Y+5);
+    Tkx::tk___popup($points_menu, $X+5, $Y+5);
     $pts_menu_present = 0;   # This doesn't seem to happen until the menu is unposted
 }
 
@@ -4029,7 +4039,8 @@ sub edit_curve_menu {
                                   },
                 );
 
-    $curve_menu->post($X+5, $Y+5);
+  # $curve_menu->post($X+5, $Y+5);
+    Tkx::tk___popup($curve_menu, $X+5, $Y+5);
     $pts_menu_present = 0;         # This doesn't seem to happen until the menu is unposted
     &show_controls($canv, $id, -1);
 }
@@ -4044,12 +4055,12 @@ sub edit_curve_menu {
 sub read_ini_file {
     my ($ini_file) = @_;
     my (
-        $arrow, $acl, $ahw, $asl, $canvas_color_tmp, $canvas_height_tmp,
-        $canvas_width_tmp, $error, $f_angle, $f_size, $f_slant, $f_under,
-        $f_weight, $family, $ffmp_path, $fh, $grid_spacing_tmp, $gs_path,
-        $i, $key, $line, $ob_color, $ob_corner, $ob_fcolor, $ob_fill,
-        $ob_width, $pcolor, $pos, $pshape, $psize, $select_color_tmp,
-        $snap2grid_tmp, $tmp_path, $val,
+        $alt_family, $arrow, $acl, $ahw, $asl, $canvas_color_tmp,
+        $canvas_height_tmp, $canvas_width_tmp, $error, $f_angle, $f_size,
+        $f_slant, $f_under, $f_weight, $family, $ffmp_path, $fh,
+        $grid_spacing_tmp, $gs_path, $i, $key, $line, $ob_color, $ob_corner,
+        $ob_fcolor, $ob_fill, $ob_width, $pcolor, $pos, $pshape, $psize,
+        $select_color_tmp, $snap2grid_tmp, $tmp_path, $val,
        );
 
     $canvas_width_tmp  = $canvas_width;
@@ -4089,6 +4100,7 @@ sub read_ini_file {
     open ($fh, "<", $ini_file) || return &pop_up_error($main, "Unable to open\n$ini_file");
 
     while (defined($line = <$fh>)) {
+        $line =~ s/\R\z//;
         $line =~ s/^\s+//;
         $line =~ s/\s+$//;
         next if ($line =~ /^#/ || $line eq "" || $line =~ /^===/);
@@ -4161,10 +4173,13 @@ sub read_ini_file {
     }
 
 #   Check text inputs
-    if (&list_match($family, @available_fonts) >= 0) {
+    if (&list_match_lc($family, @available_fonts) >= 0) {
         $default_family = $family;
     } else {
-        print "The specified font family is not available.\n";
+        $alt_family     = &test_font_family($family, $default_family);
+        $default_family = $alt_family;
+        print "The specified font family ($family) is not available.\n"
+            . "Using $alt_family as the default font family.\n";
     }
     if ($f_size +0 >= 5 && $f_size +0 <= 32) {
         $default_size = int($f_size +0.000001);
@@ -4234,11 +4249,14 @@ sub read_ini_file {
 
 #   Check the tmp path, if present
     if ($tmp_path ne "") {
+        $tmp_path =~ tr{\\}{/} if ($tmp_path =~ /\\/ && $^O !~ /MSWin32/i);
         if ($ini_file eq "${prog_path}w2anim.ini") {
             $tmp_path = File::Spec->rel2abs($tmp_path, $prog_path);
         } else {
             $tmp_path = File::Spec->rel2abs($tmp_path);
         }
+        $tmp_path = abs_path($tmp_path) if (defined(abs_path($tmp_path)));  # deal with ../ or ./
+        $tmp_path =~ tr{/}{\\} if ($tmp_path =~ /\// && $^O =~ /MSWin32/i);
         $error = 0;
         if (! -e $tmp_path) {
             print "The temporary space specified in w2anim.ini does not exist.\n"
@@ -4266,7 +4284,10 @@ sub read_ini_file {
             $use_GS = 0;
             $GS_off = 1;
         } else {
+            $gs_path =~ tr{\\}{/} if ($gs_path =~ /\\/ && $^O !~ /MSWin32/i);
             $gs_path = File::Spec->rel2abs($gs_path);
+            $gs_path = abs_path($gs_path) if (defined(abs_path($gs_path)));
+            $gs_path =~ tr{/}{\\} if ($gs_path =~ /\// && $^O =~ /MSWin32/i);
             $error = 0;
             if (! -e $gs_path) {
                 print "The path to Ghostscript specified in w2anim.ini does not exist.\n";
@@ -4311,7 +4332,10 @@ sub read_ini_file {
             $use_FFmpeg = 0;
             $FFmpeg_off = 1;
         } else {
+            $ffmp_path =~ tr{\\}{/} if ($ffmp_path =~ /\\/ && $^O !~ /MSWin32/i);
             $ffmp_path = File::Spec->rel2abs($ffmp_path);
+            $ffmp_path = abs_path($ffmp_path) if (defined(abs_path($ffmp_path)));
+            $ffmp_path =~ tr{/}{\\} if ($ffmp_path =~ /\// && $^O =~ /MSWin32/i);
             $error = 0;
             if (! -e $ffmp_path) {
                 print "The path to FFmpeg specified in w2anim.ini does not exist.\n";
@@ -4490,24 +4514,28 @@ sub initialize_canvas_scrollbars {
         $canvas_yscroll->g_grid_remove();
         $max_main_width  = $canvas_width  +6;
         $max_main_height = $canvas_height +6 +$main_footer_height;
+        $max_main_height += int(1.5*$main_footer_height)+1 if ($^O =~ /linux/i);
 
     } elsif ($canvas_width > $screen_width -15 && $canvas_height > $screen_height -15) {
         $canvas_xscroll->g_grid();
         $canvas_yscroll->g_grid();
         $max_main_width  = $screen_width  +21;
         $max_main_height = $screen_height +21 +$main_footer_height;
+        $max_main_height += int(1.5*$main_footer_height)+1 if ($^O =~ /linux/i);
 
     } elsif ($canvas_width > $screen_width) {
         $canvas_xscroll->g_grid();
         $canvas_yscroll->g_grid_remove();
         $max_main_width  = $screen_width  +6;
         $max_main_height = $canvas_height +21 +$main_footer_height;
+        $max_main_height += int(1.5*$main_footer_height)+1 if ($^O =~ /linux/i);
 
     } elsif ($canvas_height > $screen_height) {
         $canvas_xscroll->g_grid_remove();
         $canvas_yscroll->g_grid();
         $max_main_width  = $canvas_width  +21;
         $max_main_height = $screen_height +6 +$main_footer_height;
+        $max_main_height += int(1.5*$main_footer_height)+1 if ($^O =~ /linux/i);
     }
     $geom = sprintf("%dx%d+%d+%d", $max_main_width, $max_main_height, $X, $Y);
     $main->g_wm_geometry($geom);
@@ -29490,7 +29518,7 @@ sub show_info {
                 if ($gr_props{$id}{xunits} eq "miles") {
                     $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km} *3280.84/5280.) . " miles";
                 } else {
-                    $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km}) . " kms";
+                    $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km}) . " km";
                 }
                 $row++;
                 $f->new_label(
@@ -29550,7 +29578,7 @@ sub show_info {
             if ($gr_props{$id}{dunits} eq "miles") {
                 $dist_txt = sprintf("%.3f", $gr_props{$id}{d_km} *3280.84/5280.) . " miles";
             } else {
-                $dist_txt = sprintf("%.3f", $gr_props{$id}{d_km}) . " kms";
+                $dist_txt = sprintf("%.3f", $gr_props{$id}{d_km}) . " km";
             }
             if ($props{$id}{pdiv_sav} ne "None") {
                 $txt = $props{$id}{parm_sav} . " / " . $props{$id}{pdiv_sav};
@@ -29728,7 +29756,7 @@ sub show_info {
             if ($gr_props{$id}{xunits} eq "miles") {
                 $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km} *3280.84/5280.) . " miles";
             } else {
-                $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km}) . " kms";
+                $dist_txt = sprintf("%.3f", $gr_props{$id}{x_km}) . " km";
             }
             $row++;
             $f->new_label(
@@ -76983,8 +77011,8 @@ sub open_file {
         $src_lines2, $src_type, $src_type2, $st_size, $st_weight, $status,
         $stic_loc, $stitle, $stype, $sum, $swap_order, $t2_tics, $t2axisfmt,
         $t2datefmt, $t2first, $t2major, $t2title, $t2type, $tags, $tecplot,
-        $text, $tflip, $tfont, $tl_size, $tl_weight, $tmajor, $tmax,
-        $tmin, $tmp_file, $top_tics, $tplot, $tpr_tics, $ts_gnum, $ts_id,
+        $text, $tflip, $tfont, $tl_size, $tl_weight, $tmajor, $tmax, $tmin,
+        $tmp_file, $top_tics, $tplot, $tpr_tics, $ts_file, $ts_gnum, $ts_id,
         $ts_type, $ts_units, $tside, $tt_size, $tt_weight, $ttitle, $ttype,
         $txt, $type, $tz_offset, $underline, $v_ref, $val, $vol, $w2l_file,
         $w2l_file2, $wb_list, $wd_alg, $weight, $width, $wl_color, $wl_grid,
@@ -77205,6 +77233,7 @@ sub open_file {
 
 #   Read and parse the file
     while (defined( $line = <$fh> )) {
+        $line =~ s/\R\z//;
         $line =~ s/^\s+//;
         $line =~ s/\s+$//;
         next if ($line =~ /^#/ || $line eq "");
@@ -77469,7 +77498,7 @@ sub open_file {
             $ts_type   = "Release Rate";
             $ts_units  = "cfs";
             $legshow   = 1;
-            $legtitle  = "";
+            $legtitle  = $ts_file = "";
             $legfont   = $default_family;
             $legfontc  = $default_color;
             $lt_size   = 13;
@@ -77508,6 +77537,7 @@ sub open_file {
                 next;
             }
             while (defined( $line = <$fh> ) && $line !~ /end $type/) {
+                $line =~ s/\R\z//;
                 $line =~ s/^\s+//;
                 $line =~ s/\s+$//;
                 $pos  = index($line, ":");
@@ -77556,25 +77586,53 @@ sub open_file {
                     $text     = $val;
                     $got_text = 1;
                 } elsif ($key eq "file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $datafile = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($datafile);    # eliminate ../ or ./ and check existence
+                    $datafile = $tmp_file if (defined($tmp_file));
+                    $datafile =~ tr{/}{\\} if ($datafile =~ /\// && $^O =~ /MSWin32/i);
                     $got_file = 1;
                 } elsif ($key eq "wt_file") {
-                    $wt_file = File::Spec->rel2abs($val, $project_path);
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
+                    $wt_file  = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($wt_file);
+                    $wt_file  = $tmp_file if (defined($tmp_file));
+                    $wt_file  =~ tr{/}{\\} if ($wt_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_wt_file = 1;
                 } elsif ($key eq "flow_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $flow_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file  = abs_path($flow_file);
+                    $flow_file = $tmp_file if (defined($tmp_file));
+                    $flow_file =~ tr{/}{\\} if ($flow_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_flow_file = 1;
                 } elsif ($key eq "bth_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $bth_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($bth_file);
+                    $bth_file = $tmp_file if (defined($tmp_file));
+                    $bth_file =~ tr{/}{\\} if ($bth_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_bth_file = 1;
                 } elsif ($key eq "lbc_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $lbc_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($lbc_file);
+                    $lbc_file = $tmp_file if (defined($tmp_file));
+                    $lbc_file =~ tr{/}{\\} if ($lbc_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_lbc_file = 1;
                 } elsif ($key eq "src_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $src_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($src_file);
+                    $src_file = $tmp_file if (defined($tmp_file));
+                    $src_file =~ tr{/}{\\} if ($src_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_src_file = 1;
                 } elsif ($key eq "src_file2") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $src_file2 = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file  = abs_path($src_file2);
+                    $src_file2 = $tmp_file if (defined($tmp_file));
+                    $src_file2 =~ tr{/}{\\} if ($src_file2 =~ /\// && $^O =~ /MSWin32/i);
                     $got_src_file2 = 1;
                 } elsif ($key eq "src_lines") {
                     $src_lines     = $val;
@@ -77582,10 +77640,18 @@ sub open_file {
                 } elsif ($key eq "src_line2") {
                     $src_lines2 = $val;
                 } elsif ($key eq "con_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $con_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($con_file);
+                    $con_file = $tmp_file if (defined($tmp_file));
+                    $con_file =~ tr{/}{\\} if ($con_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_con_file = 1;
                 } elsif ($key eq "qla_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $qla_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($qla_file);
+                    $qla_file = $tmp_file if (defined($tmp_file));
+                    $qla_file =~ tr{/}{\\} if ($qla_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_qla_file = 1;
                 } elsif ($key eq "qla_lines") {
                     $qla_lines     = $val;
@@ -77603,12 +77669,20 @@ sub open_file {
                 } elsif ($key eq "cpl_files") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $cpl_files[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file      = abs_path($cpl_files[$n]);
+                    $cpl_files[$n] = $tmp_file if (defined($tmp_file));
+                    $cpl_files[$n] =~ tr{/}{\\} if ($cpl_files[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_cpl_file  = 1;
                 } elsif ($key eq "cpl_file2") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $cpl_files2[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file       = abs_path($cpl_files2[$n]);
+                    $cpl_files2[$n] = $tmp_file if (defined($tmp_file));
+                    $cpl_files2[$n] =~ tr{/}{\\} if ($cpl_files2[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_cpl_file2  = 1;
                 } elsif ($key eq "riv_info") {
                     ($n, $jb, $rlines) = split(/,/, $val);
@@ -77623,45 +77697,87 @@ sub open_file {
                 } elsif ($key eq "riv_files") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $riv_files[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file      = abs_path($riv_files[$n]);
+                    $riv_files[$n] = $tmp_file if (defined($tmp_file));
+                    $riv_files[$n] =~ tr{/}{\\} if ($riv_files[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_riv_file  = 1;
                 } elsif ($key eq "riv_file2") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $riv_files2[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file       = abs_path($riv_files2[$n]);
+                    $riv_files2[$n] = $tmp_file if (defined($tmp_file));
+                    $riv_files2[$n] =~ tr{/}{\\} if ($riv_files2[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_riv_file2  = 1;
                 } elsif ($key eq "bth_files") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $bth_files[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file      = abs_path($bth_files[$n]);
+                    $bth_files[$n] = $tmp_file if (defined($tmp_file));
+                    $bth_files[$n] =~ tr{/}{\\} if ($bth_files[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_bth_file  = 1;
                 } elsif ($key eq "w2l_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $w2l_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($w2l_file);
+                    $w2l_file = $tmp_file if (defined($tmp_file));
+                    $w2l_file =~ tr{/}{\\} if ($w2l_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_w2l_file = 1;
                 } elsif ($key eq "w2l_file2") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $w2l_file2 = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file  = abs_path($w2l_file2);
+                    $w2l_file2 = $tmp_file if (defined($tmp_file));
+                    $w2l_file2 =~ tr{/}{\\} if ($w2l_file2 =~ /\// && $^O =~ /MSWin32/i);
                     $got_w2l_file2 = 1;
                 } elsif ($key eq "wl_file") {
-                    $wl_file = File::Spec->rel2abs($val, $project_path);
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
+                    $wl_file  = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($wl_file);
+                    $wl_file  = $tmp_file if (defined($tmp_file));
+                    $wl_file  =~ tr{/}{\\} if ($wl_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_wl_file = 1;
                 } elsif ($key eq "wl_lines") {
                     $wl_lines     = $val;
                     $got_wl_lines = 1;
                 } elsif ($key eq "ref_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $ref_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($ref_file);
+                    $ref_file = $tmp_file if (defined($tmp_file));
+                    $ref_file =~ tr{/}{\\} if ($ref_file =~ /\// && $^O =~ /MSWin32/i);
                     $got_ref  = 1;
                 } elsif ($key eq "prt_conf") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
                     $part_conf = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file  = abs_path($part_conf);
+                    $part_conf = $tmp_file if (defined($tmp_file));
+                    $part_conf =~ tr{/}{\\} if ($part_conf =~ /\// && $^O =~ /MSWin32/i);
                     $got_part_conf = 1;
                 } elsif ($key eq "prt_files") {
                     ($n, $tmp_file) = split(/,/, $val);
                     $tmp_file =~ s/^\s+//;
+                    if ($tmp_file =~ /\\/ && $^O !~ /MSWin32/i) { $tmp_file =~ tr{\\}{/}; }
                     $part_files[$n] = File::Spec->rel2abs($tmp_file, $project_path);
+                    $tmp_file       = abs_path($part_files[$n]);
+                    $part_files[$n] = $tmp_file if (defined($tmp_file));
+                    $part_files[$n] =~ tr{/}{\\} if ($part_files[$n] =~ /\// && $^O =~ /MSWin32/i);
                     $got_part_file  = 1;
                 } elsif ($key eq "prt_lines") {
                     ($n, $plines) = split(/,/, $val);
                     $part_lines[$n] = $plines +0;
                     $got_part_lines = 1;
+                } elsif ($key eq "dref_file") {
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
+                    $dref_file = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file  = abs_path($dref_file);
+                    $dref_file = $tmp_file if (defined($tmp_file));
+                    $dref_file =~ tr{/}{\\} if ($dref_file =~ /\// && $^O =~ /MSWin32/i);
                 } elsif ($key eq "meta") {
                     $meta     = $val;
                     $got_meta = 1;
@@ -77966,7 +78082,6 @@ sub open_file {
                 $prof_type  = $val if ($key eq "prof_type");
                 $dref_type  = $val if ($key eq "dref_type");
                 $dref_val   = $val if ($key eq "dref_val");
-                $dref_file  = $val if ($key eq "dref_file");
                 $dref_ftype = $val if ($key eq "dref_ftyp");
                 $dref_lines = $val if ($key eq "dref_line");
                 $dref_parm  = $val if ($key eq "dref_parm");
@@ -78019,8 +78134,13 @@ sub open_file {
                     $set = substr($val, 0, $pos);
                     $val = substr($val, $pos +1);
                     $val =~ s/^\s+//;
+                    if ($val =~ /\\/ && $^O !~ /MSWin32/i) { $val =~ tr{\\}{/}; }
+                    $ts_file  = File::Spec->rel2abs($val, $project_path);
+                    $tmp_file = abs_path($ts_file);
+                    $ts_file  = $tmp_file if (defined($tmp_file));
+                    $ts_file  =~ tr{/}{\\} if ($ts_file =~ /\// && $^O =~ /MSWin32/i);
                     push (@add_ts_setnum, $set);
-                    push (@add_ts_file, File::Spec->rel2abs($val, $project_path));
+                    push (@add_ts_file, $ts_file);
                 } elsif ($key eq "add_ftype") {
                     $pos = index($val, ",");
                     $i   = &list_match(substr($val, 0, $pos), @add_ts_setnum);
@@ -78326,6 +78446,7 @@ sub open_file {
                 }
             } elsif ($type eq "text") {
                 if ($got_x && $got_y && $got_anchor && $got_text) {
+                    $family = &test_font_family($family, $default_family);
                     $id = $canvas->create_text($x, $y,
                              -anchor => $anchor,
                              -text   => $text,
@@ -80162,6 +80283,8 @@ sub open_file {
                             }
                             undef %bh_config;
 
+                            $yfont   = &test_font_family($yfont, $default_family);
+                            $bh_font = &test_font_family($bh_font, $yfont);
                             $profile{bh_show}   = $bh_show;
                             $profile{bh_docked} = $bh_docked;
                             $profile{bh_xpos}   = $bh_xpos;
@@ -80186,6 +80309,7 @@ sub open_file {
                         $gr_props{$id}{gs_size}   = $gs_size;
                         $gr_props{$id}{gs_weight} = $gs_weight;
                     } elsif ($meta =~ /w2_slice|w2_wlevels/) {
+                        $sfont = &test_font_family($sfont, $default_family);
                         $gr_props{$id}{add_cs}    = 1 if ($meta eq "w2_slice");
                         $gr_props{$id}{xbase}     = ($xbase ne "") ? $xbase : $xmin;
                         $gr_props{$id}{xfirst}    = $xfirst;
@@ -80245,6 +80369,7 @@ sub open_file {
                         }
                     }
                     if ($meta !~ /time_series|w2_wlevels/) {
+                        $keyfont = &test_font_family($keyfont, $default_family);
                         $gr_props{$id}{cs_hide}   = $cs_hide;
                         $gr_props{$id}{cs_link}   = $cs_link;
                         $gr_props{$id}{cscheme1}  = $cscheme1;
@@ -80296,6 +80421,7 @@ sub open_file {
                                 $gr_props{$id}{gs_fillc} = $gs_fillc;
                                 $matrix_gnums{$id}       = $pr_gnum;
                                 if ($ms_stats == 0 || $ms_stats == 1) {
+                                    $ms_font = &test_font_family($ms_font, $default_family);
                                     $gr_props{$id}{ms_stats}  = $ms_stats;
                                     $gr_props{$id}{ms_types}  = $ms_types;
                                     $gr_props{$id}{ms_digits} = $ms_digits;
@@ -80316,6 +80442,8 @@ sub open_file {
                     }
 
                     if ($meta eq "w2_tdmap") {
+                        $tfont = &test_font_family($tfont, $default_family);
+                        $dfont = &test_font_family($dfont, $default_family);
                         $gr_props{$id}{date_axis} = uc($date_axis);
                         $gr_props{$id}{ttitle}    = $ttitle;
                         $gr_props{$id}{tside}     = $tside;
@@ -80380,6 +80508,8 @@ sub open_file {
                             }
                         }
                     } else {
+                        $xfont = &test_font_family($xfont, $default_family);
+                        $yfont = &test_font_family($yfont, $default_family);
                         $gr_props{$id}{xside}     = $xside;
                         $gr_props{$id}{xfont}     = $xfont;
                         $gr_props{$id}{xt_size}   = $xt_size;
@@ -80499,12 +80629,14 @@ sub open_file {
                             $gr_props{$id}{x2title} = $x2title;
                         }
                     }
+                    $gtfont = &test_font_family($gtfont, $default_family);
                     $gr_props{$id}{gtfont}    = $gtfont;
                     $gr_props{$id}{gt_size}   = $gt_size;
                     $gr_props{$id}{gt_weight} = $gt_weight;
                     $gr_props{$id}{gtitle}    = $gtitle;
 
                     if ($meta =~ /time_series|data_profile_cmap|w2_profile_cmap/) {
+                        $legfont = &test_font_family($legfont, $default_family);
                         $gr_props{$id}{legshow}   = $legshow;
                         $gr_props{$id}{legtitle}  = $legtitle;
                         $gr_props{$id}{legfont}   = $legfont;
@@ -80749,11 +80881,14 @@ sub add_to_recent {
             $line = <$fh>;
             if ($line =~ /^\# W2 Animator recent files list/) {
                 while (defined( $entry = <$fh> )) {
+                    $entry =~ s/\R\z//;
                     $entry =~ s/^\s+//;
                     $entry =~ s/\s+$//;
                     next if ($entry =~ /^#/ || $entry eq "");
                     next if ($entry !~ /\.w2a$/ || ! -e $entry || -d $entry || -s $entry == 0);
-                    $entry = File::Spec->rel2abs($entry);
+                    $entry = abs_path(File::Spec->rel2abs($entry));
+                    next if (! defined($entry));
+                    $entry =~ tr{/}{\\} if ($entry =~ /\// && $^O =~ /MSWin32/i);
                     if (File::Spec->case_tolerant()) {
                         next if (lc($entry) eq lc($file));
                     } else {
@@ -80891,7 +81026,7 @@ sub reassign_autosave_files {
     my (
         $fh1, $fh2, $key, $line, $n, $new_autosave_file, $new_autosave_file2,
         $newfile, $oldfile, $pos, $random, $success1, $success2, $tmp_file,
-        $val,
+        $tmp_file2, $val,
        );
 
     return if ($new_dir eq $temp_dir);
@@ -80917,6 +81052,7 @@ sub reassign_autosave_files {
             if (defined($success1) && defined($success2)) {
                 while (defined($line = <$fh1>)) {
                     if ($line =~ /_file: |_files: |_file2: | file: | prt_conf: | add_data: /) {
+                        $line =~ s/\R\z//;
                         $line =~ s/\s+$//;
                         $pos  = index($line, ":");
                         $key  = substr($line, 0, $pos);
@@ -80926,14 +81062,20 @@ sub reassign_autosave_files {
 
                         if ($key =~ /cpl_files|cpl_file2|riv_files|riv_file2|bth_files|prt_files|add_data/) {
                             (undef, $tmp_file) = split(/,/, $val);
-                            $tmp_file =~ s/^\s+//;
-                            $pos      = index($line, $tmp_file);
-                            $tmp_file = File::Spec->rel2abs($tmp_file, $temp_dir);
+                            $tmp_file  =~ s/^\s+//;
+                            $pos       = index($line, $tmp_file);
+                            $tmp_file  = File::Spec->rel2abs($tmp_file, $temp_dir);
+                            $tmp_file2 = abs_path($tmp_file);
+                            $tmp_file  = $tmp_file2 if (defined($tmp_file2));
                         } else {
-                            $pos      = index($line, $val);
-                            $tmp_file = File::Spec->rel2abs($val, $temp_dir);
+                            $pos       = index($line, $val);
+                            $tmp_file  = File::Spec->rel2abs($val, $temp_dir);
+                            $tmp_file2 = abs_path($tmp_file);
+                            $tmp_file  = $tmp_file2 if (defined($tmp_file2));
                         }
-                        $tmp_file = File::Spec->abs2rel($tmp_file, $new_dir);
+                        $tmp_file  = File::Spec->abs2rel($tmp_file, $new_dir);
+                        $tmp_file2 = abs_path($tmp_file);
+                        $tmp_file  = $tmp_file2 if (defined($tmp_file2));
                         $line = substr($line, 0, $pos) . $tmp_file . "\n";
                     }
                     print $fh2 $line;
@@ -80955,7 +81097,7 @@ sub compare_saved {
     my (
         $case_tol, $content1, $content2, $dir1, $dir2, $fh1, $fh2, $i,
         $key1, $key2, $line1, $line2, $n1, $n2, $pos, $success1, $success2,
-        $tmp_file1, $tmp_file2, $val1, $val2, $vol1, $vol2,
+        $tmp_file, $tmp_file1, $tmp_file2, $val1, $val2, $vol1, $vol2,
 
         @lines1, @lines2,
        );
@@ -81002,6 +81144,8 @@ sub compare_saved {
     ($vol1, $dir1, undef) = File::Spec->splitpath($file1);
     ($vol2, $dir2, undef) = File::Spec->splitpath($file2);
     for ($i=0; $i<=$#lines1; $i++) {
+        $lines1[$i] =~ s/\R\z//;
+        $lines2[$i] =~ s/\R\z//;
         if ($lines1[$i] =~ /_file: |_files: |_file2: | file: | prt_conf: | add_data: /) {
             return 1 if ($lines2[$i] !~ /_file: |_files: |_file2: | file: | prt_conf: | add_data: /);
 
@@ -81036,6 +81180,18 @@ sub compare_saved {
                 $tmp_file1 = lc($tmp_file1);
                 $tmp_file2 = lc($tmp_file2);
             }
+            $tmp_file1 =~ tr{\\}{/} if ($tmp_file1 =~ /\\/);
+            $tmp_file2 =~ tr{\\}{/} if ($tmp_file2 =~ /\\/);
+
+          # On Linux systems, rel2abs can create odd paths including ../ features.
+          # To check that files are really the same, need to use abs_path() from the Cwd module.
+            if ($^O !~ /MSWin32/i && $tmp_file1 ne $tmp_file2
+                                  && ($tmp_file1 =~ /\.\./ || $tmp_file2 =~ /\.\./)) {
+                $tmp_file  = abs_path($tmp_file1);
+                $tmp_file1 = $tmp_file if (defined($tmp_file));
+                $tmp_file  = abs_path($tmp_file2);
+                $tmp_file2 = $tmp_file if (defined($tmp_file));
+            }
             return 1 if ($tmp_file1 ne $tmp_file2);
         } else {
             return 1 if ($lines1[$i] ne $lines2[$i]);
@@ -81053,8 +81209,8 @@ sub save_file {
         $fname, $gnum, $group_tags, $i, $id, $img_file, $j, $lbc_file, $n,
         $pdates, $prt_color, $prt_conf, $prt_ghide, $prt_grps, $prt_shape,
         $prt_size, $pt_types, $qla_file, $ref_file, $scale, $show_sets,
-        $src_file, $tag, $type, $txt, $vol, $w2l_file, $wl_file, $widths,
-        $wt_file, $xct, $xt, $yct, $yt,
+        $src_file, $tag, $tmp_file, $type, $txt, $vol, $w2l_file, $wl_file,
+        $widths, $wt_file, $xct, $xt, $yct, $yt,
 
         @bfiles, @blanks, @brs, @byear, @cfiles, @chosen_dates, @clines,
         @color, @coords, @crop, @ctype, @ftype, @ghide, @groups, @id_list,
@@ -81087,7 +81243,10 @@ sub save_file {
             );
     }
     return if (! defined($file) || $file eq "");
-    $file = File::Spec->rel2abs($file);
+    $file     = File::Spec->rel2abs($file);
+    $tmp_file = abs_path($file);
+    $file     = $tmp_file if (defined($tmp_file));
+    $file     =~ tr{/}{\\} if ($file =~ /\// && $^O =~ /MSWin32/i);
 
     open (OUT, ">", $file) || return &pop_up_error($main, "Unable to save\n$file");
     if (! $silent) {
@@ -81560,7 +81719,7 @@ end_of_input
 end_of_input
                 }
             } elsif ($props{$id}{meta} eq "vert_wd_zone") {
-                $wt_file   = File::Spec->abs2rel($props{$id}{wt_file}, $vol . $dir);
+                $wt_file   = File::Spec->abs2rel($props{$id}{wt_file},   $vol . $dir);
                 $flow_file = File::Spec->abs2rel($props{$id}{flow_file}, $vol . $dir);
                 $bth_file  = File::Spec->abs2rel($props{$id}{bth_file},  $vol . $dir);
                 print OUT << "end_of_input";
@@ -83170,9 +83329,15 @@ sub make_anim_frames {
 #             -loglevel quiet   Do not print log messages
 #             -framerate X      Specify frame rate of X frames per second
 #             -i file_%03d.png  Input files of the form "file_000.png"
-#             -c:v codelib      Use the "codelib" encoder library (e.g., mpeg4, flv1, libx265)
+#             -c:v codelib      Use the "codelib" encoder library (e.g., mpeg4, flv1, libx264, libx265)
 #
 #             -force_key_frames expr:gte(t,n_forced*5)  will force a key frame every 5 seconds
+#
+#             The libx264 (AVC) codelib typically will encode faster than libx265 (HEVC).
+#             In addition, libx264 is more universally compatible with browsers and players,
+#             whereas libx265 often requires more modern players.
+#             For compatibility, libx264 is used since version 1.8.2 of W2Anim.
+#             The pix_fmt and color options are for broad compatibility.
 
             @cmd_args = ($FFmpeg_PROG, "-hide_banner", "-y", "-loglevel", "quiet",
                          "-framerate", $frame_rate, "-i", "${base_file}\%0${w}d\.png");
@@ -83183,12 +83348,35 @@ sub make_anim_frames {
                 push (@cmd_args, "-c:v", "flv1", "-qscale:v", "5", $anim_file);
 
             } elsif ($fmt eq "mov") {
-                push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
-                                                    "-crf", "28", $anim_file);
+              # push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
+              #                                     "-crf", "28",
+              #                                     "-pix_fmt", "yuv420p",
+              #                                     "-colorspace", "bt709",
+              #                                     "-color_primaries", "bt709",
+              #                                     "-color_trc", "bt709",
+              #                                     $anim_file);
+                push (@cmd_args, "-c:v", "libx264", "-crf", "23",
+                                                    "-pix_fmt", "yuv420p",
+                                                    "-colorspace", "bt709",
+                                                    "-color_primaries", "bt709",
+                                                    "-color_trc", "bt709",
+                                                    $anim_file);
 
             } elsif ($fmt eq "mp4") {
-                push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
-                                                    "-crf", "28", "-tag:v", "hvc1", $anim_file);
+              # push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
+              #                                     "-crf", "28",
+              #                                     "-pix_fmt", "yuv420p",
+              #                                     "-colorspace", "bt709",
+              #                                     "-color_primaries", "bt709",
+              #                                     "-color_trc", "bt709",
+              #                                     "-tag:v", "hvc1",
+              #                                     $anim_file);
+                push (@cmd_args, "-c:v", "libx264", "-crf", "23",
+                                                    "-pix_fmt", "yuv420p",
+                                                    "-colorspace", "bt709",
+                                                    "-color_primaries", "bt709",
+                                                    "-color_trc", "bt709",
+                                                    $anim_file);
             }
 
 #           Run the process in the background
@@ -83350,9 +83538,15 @@ sub make_animation {
 #         -loglevel quiet   Do not print log messages
 #         -framerate X      Specify frame rate of X frames per second
 #         -i file_%03d.png  Input files of the form "file_000.png"
-#         -c:v codelib      Use the "codelib" encoder library (e.g., mpeg4, flv1, libx265)
+#         -c:v codelib      Use the "codelib" encoder library (e.g., mpeg4, flv1, libx264, libx265)
 #
 #         -force_key_frames expr:gte(t,n_forced*5)  will force a key frame every 5 seconds
+#
+#         The libx264 (AVC) codelib typically will encode faster than libx265 (HEVC).
+#         In addition, libx264 is more universally compatible with browsers and players,
+#         whereas libx265 often requires more modern players.
+#         For compatibility, libx264 is used since version 1.8.2 of W2Anim.
+#         The pix_fmt and color options are for broad compatibility.
 
         @cmd_args = ($FFmpeg_PROG, "-hide_banner", "-y", "-loglevel", "quiet",
                      "-framerate", $frame_rate, "-i", "${base_file}\%0${w}d\.png");
@@ -83363,12 +83557,35 @@ sub make_animation {
             push (@cmd_args, "-c:v", "flv1", "-qscale:v", "5", $anim_file);
 
         } elsif ($fmt eq "mov") {
-            push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
-                                                "-crf", "28", $anim_file);
+          # push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
+          #                                     "-crf", "28",
+          #                                     "-pix_fmt", "yuv420p",
+          #                                     "-colorspace", "bt709",
+          #                                     "-color_primaries", "bt709",
+          #                                     "-color_trc", "bt709",
+          #                                     $anim_file);
+            push (@cmd_args, "-c:v", "libx264", "-crf", "23",
+                                                "-pix_fmt", "yuv420p",
+                                                "-colorspace", "bt709",
+                                                "-color_primaries", "bt709",
+                                                "-color_trc", "bt709",
+                                                $anim_file);
 
         } elsif ($fmt eq "mp4") {
-            push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
-                                                "-crf", "28", "-tag:v", "hvc1", $anim_file);
+          # push (@cmd_args, "-c:v", "libx265", "-x265-params", "log-level=quiet",
+          #                                     "-crf", "28",
+          #                                     "-pix_fmt", "yuv420p",
+          #                                     "-colorspace", "bt709",
+          #                                     "-color_primaries", "bt709",
+          #                                     "-color_trc", "bt709",
+          #                                     "-tag:v", "hvc1",
+          #                                     $anim_file);
+            push (@cmd_args, "-c:v", "libx264", "-crf", "23",
+                                                "-pix_fmt", "yuv420p",
+                                                "-colorspace", "bt709",
+                                                "-color_primaries", "bt709",
+                                                "-color_trc", "bt709",
+                                                $anim_file);
         }
 
 #       Run the process in the background
@@ -83629,7 +83846,7 @@ sub configure_helper_apps {
             -variable => \$use_GS_tmp,
             -command  => sub { if ($use_GS_tmp) {
                                    $GS_label->configure(-state => 'normal');
-                                   $GS_scan_btn->configure(-state => 'normal');
+                                   $GS_scan_btn->configure(-state => 'normal') if ( $^O =~ /MSWin32/i );
                                    $GS_file_btn->configure(-state => 'normal');
                                    if ($GS_PROG_tmp ne "" && -e $GS_PROG_tmp) {
                                        $ok_btn->configure(-state => 'normal');
@@ -83638,7 +83855,7 @@ sub configure_helper_apps {
                                    }
                                } else {
                                    $GS_label->configure(-state => 'disabled');
-                                   $GS_scan_btn->configure(-state => 'disabled');
+                                   $GS_scan_btn->configure(-state => 'disabled') if ( $^O =~ /MSWin32/i );
                                    $GS_file_btn->configure(-state => 'disabled');
                                    $ok_btn->configure(-state => 'normal');
                                }
@@ -83669,17 +83886,19 @@ sub configure_helper_apps {
             -relief       => 'sunken',
             -borderwidth  => 1,
             ))->g_grid(-row => $row, -column => 1, -sticky => 'ew');
-    ($GS_scan_btn = $GS_frame->new_button(
-            -text    => "Scan",
-            -command => sub { my ($cancelled);
-                              $geom = $configure_helper_menu->g_wm_geometry();
-                              (undef, $X, $Y) = split(/\+/, $geom);
-                              $cancelled = &helper_autosearch($X, $Y, "GS");
-                              if (! $cancelled) {
-                                  $GS_scan_btn->configure(-state => 'disabled');
-                              }
-                            },
-            ))->g_grid(-row => $row, -column => 2, -sticky => 'ew', -padx => 2);
+    if ( $^O =~ /MSWin32/i ) {
+        ($GS_scan_btn = $GS_frame->new_button(
+                -text    => "Scan",
+                -command => sub { my ($cancelled);
+                                  $geom = $configure_helper_menu->g_wm_geometry();
+                                  (undef, $X, $Y) = split(/\+/, $geom);
+                                  $cancelled = &helper_autosearch($X, $Y, "GS");
+                                  if (! $cancelled) {
+                                      $GS_scan_btn->configure(-state => 'disabled');
+                                  }
+                                },
+                ))->g_grid(-row => $row, -column => 2, -sticky => 'ew', -padx => 2);
+    }
     ($GS_file_btn = $GS_frame->new_button(
             -text    => "Browse",
             -command => sub { my ($file);
@@ -83761,7 +83980,7 @@ sub configure_helper_apps {
             ))->g_grid(-row => $row, -column => 3, -sticky => 'ew', -padx => 2);
     if (! $use_GS_tmp) {
         $GS_label->configure(-state => 'disabled');
-        $GS_scan_btn->configure(-state => 'disabled');
+        $GS_scan_btn->configure(-state => 'disabled') if ( $^O =~ /MSWin32/i );
         $GS_file_btn->configure(-state => 'disabled');
     }
 
@@ -83774,7 +83993,7 @@ sub configure_helper_apps {
             -variable => \$use_FFmpeg_tmp,
             -command  => sub { if ($use_FFmpeg_tmp) {
                                    $FFmpeg_label->configure(-state => 'normal');
-                                   $FFmpeg_scan_btn->configure(-state => 'normal');
+                                   $FFmpeg_scan_btn->configure(-state => 'normal') if ( $^O =~ /MSWin32/i );
                                    $FFmpeg_file_btn->configure(-state => 'normal');
                                    if ($FFmpeg_PROG_tmp ne "" && -e $FFmpeg_PROG_tmp) {
                                        $ok_btn->configure(-state => 'normal');
@@ -83783,7 +84002,7 @@ sub configure_helper_apps {
                                    }
                                } else {
                                    $FFmpeg_label->configure(-state => 'disabled');
-                                   $FFmpeg_scan_btn->configure(-state => 'disabled');
+                                   $FFmpeg_scan_btn->configure(-state => 'disabled') if ( $^O =~ /MSWin32/i );
                                    $FFmpeg_file_btn->configure(-state => 'disabled');
                                    $ok_btn->configure(-state => 'normal');
                                }
@@ -83814,17 +84033,19 @@ sub configure_helper_apps {
             -relief       => 'sunken',
             -borderwidth  => 1,
             ))->g_grid(-row => $row, -column => 1, -sticky => 'ew');
-    ($FFmpeg_scan_btn = $FFmpeg_frame->new_button(
-            -text    => "Scan",
-            -command => sub { my ($cancelled);
-                              $geom = $configure_helper_menu->g_wm_geometry();
-                              (undef, $X, $Y) = split(/\+/, $geom);
-                              $cancelled = &helper_autosearch($X, $Y, "FFmpeg");
-                              if (! $cancelled) {
-                                  $FFmpeg_scan_btn->configure(-state => 'disabled');
-                              }
-                            },
-            ))->g_grid(-row => $row, -column => 2, -sticky => 'ew', -padx => 2);
+    if ( $^O =~ /MSWin32/i ) {
+        ($FFmpeg_scan_btn = $FFmpeg_frame->new_button(
+                -text    => "Scan",
+                -command => sub { my ($cancelled);
+                                  $geom = $configure_helper_menu->g_wm_geometry();
+                                  (undef, $X, $Y) = split(/\+/, $geom);
+                                  $cancelled = &helper_autosearch($X, $Y, "FFmpeg");
+                                  if (! $cancelled) {
+                                      $FFmpeg_scan_btn->configure(-state => 'disabled');
+                                  }
+                                },
+                ))->g_grid(-row => $row, -column => 2, -sticky => 'ew', -padx => 2);
+    }
     ($FFmpeg_file_btn = $FFmpeg_frame->new_button(
             -text    => "Browse",
             -command => sub { my ($file);
@@ -83906,7 +84127,7 @@ sub configure_helper_apps {
             ))->g_grid(-row => $row, -column => 3, -sticky => 'ew', -padx => 2);
     if (! $use_FFmpeg_tmp) {
         $FFmpeg_label->configure(-state => 'disabled');
-        $FFmpeg_scan_btn->configure(-state => 'disabled');
+        $FFmpeg_scan_btn->configure(-state => 'disabled') if ( $^O =~ /MSWin32/i );
         $FFmpeg_file_btn->configure(-state => 'disabled');
     }
 
@@ -84055,31 +84276,27 @@ sub helper_prog_notice {
                  . "Ghostscript:\n"
                  . "Looking for the \"gs\" program.\n"
                  . "Already searched under:\n"
-                 . "  /usr/bin\n"
-                 . "  /usr/local/bin\n"
-                 . "  /bin\n\n"
+                 . "  /usr/bin  /usr/local/bin  /bin\n"
+                 . "  /usr/sbin /usr/local/sbin /sbin\n\n"
                  . "FFmpeg:\n"
                  . "Looking for the \"ffmpeg\" program.\n"
                  . "Already searched under:\n"
-                 . "  /usr/bin\n"
-                 . "  /usr/local/bin\n"
-                 . "  /bin";
+                 . "  /usr/bin  /usr/local/bin  /bin\n"
+                 . "  /usr/sbin /usr/local/sbin /sbin";
         } elsif (! $use_GS && $GS_PROG eq "") {
             $msg = "Unable to find the Ghostscript helper program.\n"
                  . "Use the Help/Configure menu to specify its location.\n\n"
                  . "Looking for the \"gs\" program.\n"
                  . "Already searched under:\n"
-                 . "  /usr/bin\n"
-                 . "  /usr/local/bin\n"
-                 . "  /bin";
+                 . "  /usr/bin  /usr/local/bin  /bin\n"
+                 . "  /usr/sbin /usr/local/sbin /sbin";
         } elsif (! $use_FFmpeg && $FFmpeg_PROG eq "") {
             $msg = "Unable to find the FFmpeg helper program.\n"
                  . "Use the Help/Configure menu to specify its location.\n\n"
                  . "Looking for the \"ffmpeg\" program.\n"
                  . "Already searched under:\n"
-                 . "  /usr/bin\n"
-                 . "  /usr/local/bin\n"
-                 . "  /bin";
+                 . "  /usr/bin  /usr/local/bin  /bin\n"
+                 . "  /usr/sbin /usr/local/sbin /sbin";
         }
     }
 
@@ -84387,7 +84604,7 @@ sub helper_autosearch {
 
 
 sub support {
-    my ($geom, $tw, $X, $Y);
+    my ($geom, $tw, $tw_height, $tw_width, $UserManual, $X, $Y);
 
     if (defined($support_window) && Tkx::winfo_exists($support_window)) {
         if ($support_window->g_wm_title() eq "W2 Animator Support") {
@@ -84411,10 +84628,12 @@ sub support {
     $support_window->g_wm_geometry($geom);
 
     &footer($support_window, "support_window");
+    $tw_width  = ($^O =~ /MSWin32/i) ? 91 : 92;
+    $tw_height = ($^O =~ /MSWin32/i) ? 36 : 37;
 
     $tw = $support_window->new_tkx_Scrolled('tkx_ROText',
-            -width       => 91,
-            -height      => 36,
+            -width       => $tw_width,
+            -height      => $tw_height,
             -relief      => 'flat',
             -font        => 'default',
             -cursor      => $cursor_norm,
@@ -84424,6 +84643,11 @@ sub support {
             -insertwidth => 0,
             );
     $tw->g_pack(-fill => 'both', -expand => 1);
+
+    $UserManual = "in your local W2Anim download package";
+    if ($W2A_Manual ne "") {
+        $UserManual = "on your <a href=\"file:$W2A_Manual\">local computer</a>";
+    }
 
     &parse($tw, "
       <h1>W2Anim Support</h1>
@@ -84436,9 +84660,9 @@ sub support {
       <h3>Documentation</h3>
 
       <p>Documentation for The W2 Animator is available in the form of a
-      User Manual, available
+      User Manual, available either
       <a href=\"https://github.com/sarounds/w2anim/blob/main/src/user_manual/W2Anim_manual.pdf\">online</a>
-      and in the W2Anim download package.  The manual will be updated as
+      or $UserManual.  The manual will be updated as
       new features are added.</p>
 
       <h3>Questions and Bug Reports</h3>
@@ -84463,7 +84687,7 @@ sub support {
       <p>Developing The W2 Animator as a data visualization tool has been
       a hobby and obsession, and I am happy to make it available for free
       to the W2 user community.  Although this software is absolutely free
-      of charge, it is my hope that some users of The W2 Animator, perhaps
+      of charge, it is my hope that users of The W2 Animator, perhaps
       particularly those who may be using it as part of a business, will
       choose to independently support higher education in some fashion.
       Two worthy funds that might be considered are:<br>
@@ -84479,6 +84703,12 @@ sub support {
       ");
     &adjust_window_position($support_window);
     $support_window->g_focus;
+
+#   For Linux, a configure event is needed to update the scrollbar status
+    if ($^O !~ /MSWin32/i) {
+        Tkx::update_idletasks();
+        $tw->configure(-cursor => $cursor_norm);
+    }
 }
 
 
@@ -84523,7 +84753,7 @@ sub about {
       <h1>The W2 Animator</h1>
       <p><b>Version:</b> $version
       <br><b>Author:</b> Stewart A. Rounds &lt;roundsstewart\@gmail.com&gt;
-      <br>Copyright (c) 2022-2026</p>
+      <br>Copyright (c) 2022-2027</p>
       <p>The W2 Animator was developed as a free tool for anyone
       who uses the CE-QUAL-W2 water-quality model.  Although I used
       CE-QUAL-W2 in my work at the U.S. Geological Survey, this tool
@@ -84545,4 +84775,10 @@ sub about {
       ");
     &adjust_window_position($about_window);
     $about_window->g_focus;
+
+#   For Linux, a configure event is needed to update the scrollbar status
+    if ($^O !~ /MSWin32/i) {
+        Tkx::update_idletasks();
+        $tw->configure(-cursor => $cursor_norm);
+    }
 }

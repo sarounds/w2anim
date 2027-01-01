@@ -1,4 +1,4 @@
-# HELPER PROGRAM NOTES 
+# HELPER PROGRAM NOTES
 
 Two programs may be used by The W2 Animator (W2Anim) to help with the
 creation of image and video files:
@@ -23,7 +23,7 @@ Ghostscript is a powerful and commonly used interpreter for the PostScript
 language and for Portable Document Files (PDFs). Artifex Software maintains
 and develops the Ghostscript software and has ported it to a number of
 operating systems including Windows and Linux.  As of this writing, the
-current version is 10.07.1; I am using version 10.06.0.  The source code
+current version is 10.08.1; I am using version 10.06.0.  The source code
 as well as pre-compiled binaries are available at:
 
 - [https://www.ghostscript.com/](https://www.ghostscript.com/)
@@ -87,8 +87,8 @@ online at the following URLs:
 - [https://ffmpeg.org/about.html](https://ffmpeg.org/about.html)
 - [https://ffmpeg.org/download.html](https://ffmpeg.org/download.html)
 
-As of this writing, the current version of FFmpeg is 9.0.1, based on a build
-from 26-Jun-2026. Compiled packages of FFmpeg are available for Windows at:
+As of this writing, the current version of FFmpeg is 9.1, based on a build
+from 24-Oct-2026. Compiled packages of FFmpeg are available for Windows at:
 
 - [https://www.gyan.dev/ffmpeg/builds/](https://www.gyan.dev/ffmpeg/builds/)
 - [https://www.gyan.dev/ffmpeg/builds/ffmpeg-git-full.7z](https://www.gyan.dev/ffmpeg/builds/ffmpeg-git-full.7z)
@@ -188,10 +188,12 @@ be useful:
   if you like it, but recognize that it won't work in all instances,
   and the user controls are limited.
 
-- **Windows Media Player**:  The Windows Media Player still exists,
-  but is no longer under development and has been superceded with
-  other tools in Windows 11.  Some types of video files will not play
-  in this older viewer.
+- **Media Player**:  The modern Media Player in Windows is a substantial
+  upgrade from the legacy Windows Media Player. Testing has shown that
+  this player works well and has good user controls, but its compatibility
+  with video files may depend on whether the user has installed newer
+  codecs. Starting with version 1.8.2 of W2Anim, MP4 video files generated
+  with FFmpeg should now be compatible with the Media Player.
 
 - **ffplay**:  The video player that comes with the FFmpeg package is
   simple, but portable, and should work with video files produced by

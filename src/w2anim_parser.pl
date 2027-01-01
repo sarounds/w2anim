@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  Simple HTML Parser for Perl/Tk
-#  Copyright (c) 2003-2026, Stewart A. Rounds
+#  Copyright (c) 2003-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -26,6 +26,7 @@
 #
 # Subroutines in this file:
 #  create_fonts
+#  test_font_family
 #  parse
 #  configure_tags
 #  get_ops
@@ -41,43 +42,45 @@ use diagnostics;
 #
 our ($background_color, $cursor_norm, $default_size,
      $have_symbol_font, $main, $pixels_per_pt,
+     @available_fonts,
      %link_status,
     );
 
 
 ##########################################################################
 #
-# Creates a set of font definitions and returns a default font family
+# Create a set of font definitions and return a default font family
 # and a list of available fonts, including specific existence information
 # for the symbol font.
 #
 sub create_fonts {
     my ($parent, $default_size) = @_;
-    my ($available, $default_family, $font, $have_symbol_font,
-        @available_fonts,
+    my ($alt_family, $default_family, $font, $have_symbol_font,
        );
 
-#   Get the available font information.  Systems are guaranteed to have
-#   Courier, Helvetica, and Times (or surrogate).
-
+    $default_family   = "Helvetica";
     $have_symbol_font = 0;
-    @available_fonts = Tkx::SplitList( Tkx::font_families() );
-    foreach $available (@available_fonts) {
-        if (lc($available) eq "symbol") {
-            $have_symbol_font = 1;
-            last;
-        }
-    }
-    $default_family = "Helvetica";
+    @available_fonts  = ();
+
+#   Get the available font information.
+    @available_fonts  = Tkx::SplitList( Tkx::font_families() );
+    $have_symbol_font = 1 if (&list_match_lc('Symbol', @available_fonts) >= 0);
+
+#   Systems are guaranteed to have Courier, Helvetica, and Times (or surrogate),
+#   but the surrogate replacement may have a different name.
+#   Find the mapped font name for the substitute if an exact match was not found.
     foreach $font ("Helvetica", "Arial", "Times") {
-        if ( &list_match($font, @available_fonts) > -1 ) {
+        if (&list_match_lc($font, @available_fonts) >= 0) {
             $default_family = $font;
             last;
         }
     }
+    if ($default_family eq "Helvetica" && &list_match_lc($default_family, @available_fonts) < 0) {
+        $alt_family = Tkx::font_actual([$default_family], '-family');
+        $default_family = $alt_family if (&list_match_lc($alt_family, @available_fonts) >= 0);
+    }
 
 #   Create some font definitions.
-
     Tkx::font_create('default', -family     => $default_family,
                                 -size       => $default_size,
                                 -weight     => 'normal',
@@ -134,39 +137,70 @@ sub create_fonts {
                                 -weight     => 'bold',
                                 -slant      => 'italic');
 
-    Tkx::font_create('cour',     -family     => 'Courier',
+    $font = 'Courier';
+    if (&list_match_lc($font, @available_fonts) < 0) {
+        $alt_family = Tkx::font_actual([$font], '-family');
+        $font = $alt_family if (&list_match_lc($alt_family, @available_fonts) >= 0);
+    }
+    Tkx::font_create('cour',     -family     => $font,
                                  -size       => $default_size);
-    Tkx::font_create('courbo',   -family     => 'Courier',
+    Tkx::font_create('courbo',   -family     => $font,
                                  -size       => $default_size,
                                  -weight     => 'bold');
-    Tkx::font_create('courit',   -family     => 'Courier',
+    Tkx::font_create('courit',   -family     => $font,
                                  -size       => $default_size,
                                  -slant      => 'italic');
-    Tkx::font_create('courboit', -family     => 'Courier',
+    Tkx::font_create('courboit', -family     => $font,
                                  -size       => $default_size,
                                  -weight     => 'bold',
                                  -slant      => 'italic');
 
     if ($have_symbol_font) {
-        Tkx::font_create('sym',     -family     => 'Symbol',
+        $font = 'Symbol';
+        if (&list_match_lc($font, @available_fonts) < 0) {
+            $alt_family = Tkx::font_actual([$font], '-family');
+            $font = $alt_family if (&list_match_lc($alt_family, @available_fonts) >= 0);
+        }
+        Tkx::font_create('sym',     -family     => $font,
                                     -size       => $default_size,
                                     -weight     => 'normal',
                                     -slant      => 'roman',
                                     -underline  => 0,
                                     -overstrike => 0);
-        Tkx::font_create('symbo',   -family     => 'Symbol',
+        Tkx::font_create('symbo',   -family     => $font,
                                     -size       => $default_size,
                                     -weight     => 'bold');
-        Tkx::font_create('symit',   -family     => 'Symbol',
+        Tkx::font_create('symit',   -family     => $font,
                                     -size       => $default_size,
                                     -slant      => 'italic');
-        Tkx::font_create('symboit', -family     => 'Symbol',
+        Tkx::font_create('symboit', -family     => $font,
                                     -size       => $default_size,
                                     -weight     => 'bold',
                                     -slant      => 'italic');
     }
 
-    return ($default_family, $have_symbol_font, @available_fonts);
+    return ($default_family, $have_symbol_font);
+}
+
+
+##########################################################################
+#
+# Test the presence of a specified font family. Try to swap it out for a
+# similar font if the specified font does not exist on this system.
+#
+sub test_font_family {
+    my ($ffam, $default_ffam) = @_;
+    my ($alt_ffam);
+
+    return $ffam if (&list_match_lc($ffam, @available_fonts) >= 0);
+
+    $alt_ffam = Tkx::font_actual([$ffam], '-family');
+    if (&list_match_lc($alt_ffam, @available_fonts) >= 0) {
+        $ffam = $alt_ffam;
+    } else {
+        $ffam = $default_ffam;
+    }
+    return $ffam;
 }
 
 
@@ -223,6 +257,7 @@ sub parse {
 
     &configure_tags($t);
 
+    $content =~ s/\R\z//;
     $content =~ s/^\s+//;
     $content =~ s/\s+$//;
 
@@ -943,24 +978,28 @@ sub get_ops {
        );
 
     # Check for an internal hyperlink.
-    if ( $link =~ /^#/ ) {
-        if ( Tkx::winfo_exists($tw) ) {
+    if ($link =~ /^#/) {
+        if (Tkx::winfo_exists($tw)) {
             $link =~ s/^#//;
             $tw->see($link);
         }
 
     # Check for a link to the main page.
-    } elsif ( $link eq "W2 Animator" ) {
+    } elsif ($link eq "W2 Animator") {
         $main->g_wm_deiconify();
         $main->g_raise();
         $main->g_focus;
 
     # Open a hyperlink to an external site by starting up a browser.
-    } elsif ( $link =~ /^http:\/\// || $link =~ /^https:\/\// ) {
+    } elsif ($link =~ /^http:\/\// || $link =~ /^https:\/\//) {
         &open_url($link, $tw);
 
     # Open up a mailto link.
-    } elsif ( $link =~ /^mailto:/ ) {
+    } elsif ($link =~ /^mailto:/) {
+        &open_url($link, $tw);
+
+    # Open up a mailto link.
+    } elsif ($link =~ /^file:/ && $link !~ /htm$/ && $link !~ /html$/) {
         &open_url($link, $tw);
 
     # Otherwise, follow a hyperlink to a local document.

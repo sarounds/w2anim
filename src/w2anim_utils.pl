@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  Miscellaneous Utilities
-#  Copyright (c) 2022-2026, Stewart A. Rounds
+#  Copyright (c) 2022-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -53,6 +53,7 @@
 #
 # String subroutines:
 #   list_match
+#   list_match_lc
 #   near_match
 #   list_search
 #   string_search
@@ -198,7 +199,9 @@ sub found_date {
 
     $date_found = $date_only = 0;
     $line =~ s/^\s+//;
-    $line =~ s/\s+/ /g;
+    $line =~ s/  / /g;
+    $line =~ s/ \t/\t/g;
+    $line =~ s/\t /\t/g;
     $line =~ s/ T/T/;
     $line =~ s/T /T/;
     if ($line =~ /^$DD_Mon_YYYY_HHmm_fmt/i || $line =~ /^$Mon_DD_YYYY_HHmm_fmt/i ||
@@ -249,7 +252,9 @@ sub parse_date {
     } else {
         $dt_orig = $dt;
         $dt =~ s/\s+$//;
-        $dt =~ s/\s+/ /g;
+        $dt =~ s/  / /g;
+        $dt =~ s/ \t/\t/g;
+        $dt =~ s/\t /\t/g;
         $dt =~ s/ T/T/;
         $dt =~ s/T /T/;
         if ($dt =~ /$YYYYMMDDHHmm_fmt/) {
@@ -1106,6 +1111,20 @@ sub list_match {
 }
 
 
+sub list_match_lc {
+    # Search a list for an case-insensitive match using a supplied string.
+    # Return its ordinal, or -1 if not found.
+    my ($s, @list) = @_;
+    my ($i);
+
+    $s = lc($s);
+    for ($i=0; $i<=$#list; $i++) {
+        return $i if (lc($list[$i]) eq $s);
+    }
+    return -1;
+}
+
+
 sub near_match {
     # Search a list of numbers for the existence of a near match, within tol.
     # Return its ordinal, or -1 if not found.
@@ -1360,23 +1379,41 @@ sub native_optionmenu {
 
 sub open_url {
     my ($url, $parent) = @_;
-    my ($platform, @cmd_args);
+    my ($old_err, $old_out, $platform, $status,
+        @cmd_args);
 
     $platform = $^O;
-    if ($platform =~ /darwin/) {                 # OS X
+    if ($platform =~ /darwin/) {                 # OS X, macOS
         @cmd_args = ("open", $url);
 
-    } elsif ($platform eq 'MSWin32' ||
+    } elsif ($platform =~ /MSWin32/i ||
              $platform eq 'msys'   ) {           # Windows native or MSYS / Git Bash
         @cmd_args = ("cmd.exe", "/c", "start", "\"\"", $url);
 
-    } elsif ($platform eq 'cygwin') {            # Cygwin
-        @cmd_args = ("cmd.exe", "/c", "start", "\"\"", "$url ");  # Note the required trailing space.
+    } elsif ($platform =~ /cygwin/i) {           # Cygwin
+        @cmd_args = ("cmd.exe", "/c", "start", "\"\"", "$url ");  # Trailing space required
 
     } else {                                     # assume Freedesktop-compliant OS
         @cmd_args = ("xdg-open", $url);          # includes many Linux distros, PC-BSD, OpenSolaris
     }
-    if (system(@cmd_args) != 0) {
+
+    if ($platform !~ /^(?:MSWin32|msys|cygwin)$/i) {
+        # Save original STDOUT and STDERR on Unix/macOS
+        open($old_out, '>&', \*STDOUT);
+        open($old_err, '>&', \*STDERR);
+        open(STDOUT, '>', '/dev/null');
+        open(STDERR, '>', '/dev/null');
+
+        $status = system(@cmd_args);
+
+        # Restore original STDOUT and STDERR
+        open(STDOUT, '>&', $old_out);
+        open(STDERR, '>&', $old_err);
+    } else {
+        $status = system(@cmd_args);
+    }
+
+    if ($status != 0) {
         &pop_up_error($parent, "Cannot locate or failed to open default browser.\n"
                              . "Please open $url manually.");
     }
@@ -1386,6 +1423,7 @@ sub open_url {
 sub pop_up_info {
     my ($parent, $msg, $title) = @_;
     $title = "Notice" if (! defined($title) || $title eq "");
+    Tkx::option_add("*Dialog.msg.font", 'default');
     Tkx::tk___messageBox(
         -parent  => $parent,
         -title   => $title,
@@ -1398,6 +1436,7 @@ sub pop_up_info {
 
 sub pop_up_error {
     my ($parent, $msg) = @_;
+    Tkx::option_add("*Dialog.msg.font", 'default');
     Tkx::tk___messageBox(
         -parent  => $parent,
         -title   => "Error",
@@ -1410,6 +1449,7 @@ sub pop_up_error {
 
 sub pop_up_question {
     my ($parent, $question) = @_;
+    Tkx::option_add("*Dialog.msg.font", 'default');
     Tkx::tk___messageBox(
         -parent  => $parent,
         -title   => "Question",

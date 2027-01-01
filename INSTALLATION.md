@@ -1,4 +1,4 @@
-# INSTALLATION of Perl, Tcl, and The W2 Animator 
+# INSTALLATION of Perl, Tcl, and The W2 Animator
 
 The W2 Animator is written in Perl and uses the Tcl/Tk toolkit for its
 user interface.  To run the program, both Perl and Tcl must be installed,
@@ -7,6 +7,9 @@ because the Tk module in Perl is not up to date, whereas the Tcl/Tk module
 is up to date.  The W2 Animator requires version 8.6 of Tk to build and use
 all of the features of its user interface, and the Tcl/Tk module utilizes
 version 8.6 or later of Tk.
+
+
+## Installation of Perl and Tcl for Windows
 
 These instructions describe how to install the Strawberry Perl and ActiveTcl
 distributions of Perl and Tcl, respectively, on a 64-bit Windows system.
@@ -17,7 +20,7 @@ need different source distributions of Perl and Tcl to make it work on
 each operating system.
 
 
-## Step 1.  Install Strawberry Perl
+### Step 1.  Install Strawberry Perl
 
 Strawberry Perl is a free distribution of Perl for Windows that
 is designed to be as close as possible to the Perl environments
@@ -30,7 +33,7 @@ used version 5.32.1.1 (64-bit) of Strawberry Perl with great success. The
 current version is 5.42.3.1.
 
 
-## Step 2.  Install ActiveTcl
+### Step 2.  Install ActiveTcl
 
 ActiveState provides packages for several useful languages.
 I signed up for a free account at ActiveState, which you can find at
@@ -79,7 +82,7 @@ Tkx interface in Perl to Tcl/Tk will not be available and The W2 Animator
 program will not run properly.
 
 
-## Step 3.  Modify the System PATH (optional)
+### Step 3.  Modify the System PATH (optional)
 
 I found it useful to modify the Windows system PATH.  The installer
 for ActiveTcl unnecessarily puts its folder at the top of the PATH list,
@@ -99,7 +102,7 @@ C:\Tcl\ActiveTcl\bin
 ```
 
 
-## Step 4.  Install Required Perl Modules
+### Step 4.  Install Required Perl Modules
 
 The W2 Animator requires several additional Perl modules to be installed.
 This is a common task and is simple to carry out.
@@ -183,7 +186,89 @@ That's all.  You should now have a functioning Strawberry Perl environment
 with ActiveTcl available to assist.
 
 
-## Step 5.  Install The W2 Animator
+## Installation of Perl and Tcl in Linux
+
+The W2 Animator will run on any operating system that has both Perl and
+Tcl properly configured and installed. W2Anim has been tested on a Linux
+Mint system with the XFCE desktop interface. The configuration and setup
+of every Linux system will be a bit different, but the following are some
+notes that may prove useful if you are using Linux Mint.
+
+
+### Required Packages and Libraries
+
+With Linux, the following packages must be installed in order to properly
+compile and install some of the required Perl modules:
+```
+  tcl, tcl-dev, tk, tk-dev
+  libpng-dev, libjpeg-dev, libtiff-dev, libgif-dev
+  cpanminus, ghostscript, ffmpeg
+```
+Some of these packages may already be installed, but many are probably not
+part of the standard distribution. The most straightforward way to install
+these packages is to use the “sudo apt install pkg-name” command in
+a terminal window, such as:
+```
+sudo apt install tcl-dev
+sudo apt install tk-dev
+```
+The sudo command provides elevated administrator rights for the installation,
+and requires you to enter your password before it will execute the apt
+command to install each package. The password prompt may only be required
+for the first instance of the sudo command. When installed, the ghostscript
+program likely will have a home at /usr/bin/gs, and the FFmpeg program
+likely will reside at /usr/bin/ffmpeg. The cpanminus package is required
+so that Perl modules can be installed with the cpanm program.
+
+
+### Required Perl Modules
+
+The standard Perl package in Linux Mint does not include many of the
+modules that are required to run The W2 Animator. The following modules
+must be installed on a standard Linux Mint system:
+```
+  JSON, Text::CSV, Imager
+  Tkx, Tkx::ROText, Tkx::Scrolled, Proc::Background, File::Find::Object, Math::Bezier
+```
+To install each Perl module, use the cpanm program as follows:
+```
+sudo cpanm JSON
+sudo cpanm Text::CSV
+sudo cpanm Imager
+sudo cpanm Tkx
+sudo cpanm Tkx::ROText
+sudo cpanm Tkx::Scrolled
+sudo cpanm Proc::Background
+sudo cpanm File::Find::Object
+sudo cpanm Math::Bezier
+```
+If the Imager module is installed without first installing the libpng-dev,
+libjpeg-dev, libtiff-dev, and/or libgif-dev packages, then certain image
+formats will not be recognized and W2Anim may not be able to create that
+type of image output.
+
+The Tkx module is small and quick to install, but it requires the Tcl
+module as a dependency, and so will install the Tcl module as well. The
+Tcl/Tk module is used for creating user interfaces. As a result, you will
+see many different windows popping up as various tests are generated and
+run. Do not be alarmed, as this is normal.
+
+The Tk module can also be installed, but it is optional. Unlike in Windows,
+the Linux version of the Tk module is ready to install:
+```
+sudo cpanm Tk
+```
+If you have any problems installing these modules, it may be that your
+Linux system still needs to have a package or two installed. Pay attention
+to the logs generated by cpanm, as they should be helpful in tracking down
+any errors.
+
+If you try to run W2Anim and you get an error message about a missing module,
+it simply means that the module in question has not yet been installed;
+it can be installed using the syntax for other modules shown above.
+
+
+## Install The W2 Animator
 
 The W2 Animator does not have its own installation program. You simply need
 to get (the latest code package from GitHub)[https://github.com/sarounds/w2anim/releases/latest],

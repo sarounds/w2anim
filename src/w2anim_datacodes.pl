@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  Miscellaneous Data Retrieval Codes
-#  Copyright (c) 2025-2026, Stewart A. Rounds
+#  Copyright (c) 2025-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds

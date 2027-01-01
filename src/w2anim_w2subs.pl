@@ -2,7 +2,7 @@
 #
 #  W2 Animator
 #  W2 Input and Calculation Routines
-#  Copyright (c) 2022-2026, Stewart A. Rounds
+#  Copyright (c) 2022-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -122,27 +122,27 @@ sub read_con {
 
 #       Grid info
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         ($nwb, $nbr, $imx, $kmx, @vals) = split(/,/, $line);
 
 #       Inflow and outflow types and numbers
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         ($ntr, $nst, $niw, $nwd, $ngt, $nsp, $npi, $npu) = split(/,/, $line);
 
 #       Numbers of constituents
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         ($ngc, $nss, $nal, $nep, $nbod, $nmc, $nzp) = split(/,/, $line);
 
 #       Misc
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         (undef, $selectc, @vals) = split(/,/, $line);
 
 #       Date info
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         ($jd_beg, $jd_end, $byear) = split(/,/, $line);
 
 #       DLT CON -- skip
@@ -162,16 +162,16 @@ sub read_con {
 
 #       Read branch info.  The new format no longer includes UQB or DQB
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @us    = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @ds    = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @uhs   = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @dhs   = (undef, split(/,/, $line));
         <$fh>;  # skip nl
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @slope = (undef, split(/,/, $line));
         <$fh>;  # skip slopec
 
@@ -179,13 +179,13 @@ sub read_con {
         <$fh>; <$fh>;
         <$fh>;  # skip lat
         <$fh>;  # skip long
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @elbot = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @bs    = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @be    = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @jbdn  = (undef, split(/,/, $line));
 
 #       Initial conditions
@@ -193,7 +193,7 @@ sub read_con {
         <$fh>;  # skip initial temp
         <$fh>;  # skip initial ice thickness
         <$fh>;  # skip waterbody type
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @tmp1  = (undef, split(/,/, $line));
         for ($j=1; $j<=$nwb; $j++) {
             $gridc[$j] = ($tmp1[$j] =~ /trap/i) ? "trap" : "rect";
@@ -216,7 +216,7 @@ sub read_con {
         <$fh>; <$fh>; for ($j=0; $j<8; $j++) { <$fh>; }
 
 #       Check for Transport card. First input should contain ULTIMATE or QUICKEST or UPWIND
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @vals = split(/,/, $line);
         if ($vals[0] =~ /(ULTIMATE|QUICKEST|UPWIND)/i) {  # found Transport card
             <$fh>;                                        # skip one more line
@@ -232,7 +232,7 @@ sub read_con {
 
 #       Number of structures
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @nstr  = (undef, split(/,/, $line));
         <$fh>;  # skip dynstruc
 
@@ -242,7 +242,7 @@ sub read_con {
 
 #       Structure upper layer limit
         for ($n=1; $n<=$nstt; $n++) {
-            ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+            ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
             next if ($n > $nst);
             @vals = split(/,/, $line);
             for ($j=1; $j<=$nbr; $j++) {
@@ -252,7 +252,7 @@ sub read_con {
 
 #       Structure lower layer limit
         for ($n=1; $n<=$nstt; $n++) {
-            ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+            ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
             next if ($n > $nst);
             @vals = split(/,/, $line);
             for ($j=1; $j<=$nbr; $j++) {
@@ -262,7 +262,7 @@ sub read_con {
 
 #       Structure type (line, point)
         for ($n=1; $n<=$nstt; $n++) {
-            ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+            ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
             next if ($n > $nst);
             @vals = split(/,/, $line);
             for ($j=1; $j<=$nbr; $j++) {
@@ -272,7 +272,7 @@ sub read_con {
 
 #       Structure centerline elevation
         for ($n=1; $n<=$nstt; $n++) {
-            ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+            ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
             next if ($n > $nst);
             @vals = split(/,/, $line);
             for ($j=1; $j<=$nbr; $j++) {
@@ -282,7 +282,7 @@ sub read_con {
 
 #       Structure width (for line sinks)
         for ($n=1; $n<=$nstt; $n++) {
-            ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+            ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
             next if ($n > $nst);
             @vals = split(/,/, $line);
             for ($j=1; $j<=$nbr; $j++) {
@@ -292,9 +292,9 @@ sub read_con {
 
 #       Pipes
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @iupi  = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @idpi  = (undef, split(/,/, $line));
         for ($j=0; $j<8; $j++) { <$fh>; }    # skip 8
 
@@ -306,9 +306,9 @@ sub read_con {
 
 #       Spillways
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @iusp  = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @idsp  = (undef, split(/,/, $line));
         for ($j=0; $j<6; $j++) { <$fh>; }    # skip 6
 
@@ -323,9 +323,9 @@ sub read_con {
 
 #       Gates
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @iugt  = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @idgt  = (undef, split(/,/, $line));
         for ($j=0; $j<8; $j++) { <$fh>; }    # skip 8
 
@@ -343,9 +343,9 @@ sub read_con {
 
 #       Pumps
         <$fh>; <$fh>;
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @iupu  = (undef, split(/,/, $line));
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         @idpu  = (undef, split(/,/, $line));
         for ($j=0; $j<8; $j++) { <$fh>; }    # skip 8
 
@@ -387,20 +387,20 @@ sub read_con {
         @tmp1 = @tmp2 = ();
         <$fh>; <$fh>;
         <$fh>;                               # skip SPRC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             $tmp = substr($line,0,index($line,","));
         } else {
             $tmp = $line;
         }
         <$fh>;                               # skip NISPR
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp1 = split(/,/, $line);
         } else {
             $tmp1[0] = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp2 = split(/,/, $line);
         } else {
@@ -432,19 +432,19 @@ sub read_con {
         @tmp1 = @tmp2 = ();
         <$fh>; <$fh>;
         <$fh>;                               # skip VPLC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             $tmp = substr($line,0,index($line,","));
         } else {
             $tmp = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp1 = split(/,/, $line);
         } else {
             $tmp1[0] = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp2 = split(/,/, $line);
         } else {
@@ -475,20 +475,20 @@ sub read_con {
         @tmp1 = @tmp2 = ();
         <$fh>; <$fh>;
         <$fh>;                               # skip CPLC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             $tmp = substr($line,0,index($line,","));
         } else {
             $tmp = $line;
         }
         <$fh>;                               # skip TECPLOT
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp1 = split(/,/, $line);
         } else {
             $tmp1[0] = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp2 = split(/,/, $line);
         } else {
@@ -523,7 +523,7 @@ sub read_con {
         @tmp1 = @tmp2 = ();
         <$fh>; <$fh>;
         <$fh>;                               # skip TSRC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             $ntsr = substr($line,0,index($line,","));
         } else {
@@ -531,13 +531,13 @@ sub read_con {
         }
         <$fh>;                               # skip NITSR
         <$fh>;                               # skip TSRFN
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp1 = (undef, split(/,/, $line));
         } else {
             $tmp1[1] = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp2 = (undef, split(/,/, $line));
         } else {
@@ -562,7 +562,7 @@ sub read_con {
 #       Water-level output
         <$fh>; <$fh>;
         <$fh>;                               # skip WLC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             ($wlf, @tmp1) = split(/,/, $line);
         } else {
@@ -582,7 +582,7 @@ sub read_con {
         @tmp1 = @tmp2 = ();
         <$fh>; <$fh>;
         <$fh>;                               # skip WDOC
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             $nwdo = substr($line,0,index($line,","));
         } else {
@@ -590,13 +590,13 @@ sub read_con {
         }
         <$fh>;                               # skip NIWDO
         <$fh>;                               # skip WDOFN
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp1 = (undef, split(/,/, $line));
         } else {
             $tmp1[1] = $line;
         }
-        ($line = <$fh>) =~ s/\s+$//; $line =~ s/,+$//;
+        ($line = <$fh>) =~ s/\R\z//; $line =~ s/\s+$//; $line =~ s/,+$//;
         if (index($line, ",") >= 0) {
             @tmp2 = (undef, split(/,/, $line));
         } else {
@@ -1507,7 +1507,7 @@ sub read_bth {
 
 #       First line should be segment numbers, but model doesn't read them
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($aid, @vals) = split(/,/, $line);
 #       if ($aid !~ /SEG/i || $vals[0] != $iu-1) {
@@ -1517,7 +1517,7 @@ sub read_bth {
 
 #       Read the segment lengths
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($aid, @vals) = split(/,/, $line);
 #       if ($aid !~ /DLX/i || $#vals != $id+1-($iu-1)) {
@@ -1530,7 +1530,7 @@ sub read_bth {
 
 #       Read the initial water-surface elevations
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($aid, @vals) = split(/,/, $line);
 #       if ($aid !~ /ELWS/i || $#vals != $id+1-($iu-1)) {
@@ -1543,7 +1543,7 @@ sub read_bth {
 
 #       Read segment orientations
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($aid, @vals) = split(/,/, $line);
 #       if (($aid !~ /ANGLE/i && $aid !~ /PHI[0O]/i) || $#vals != $id+1-($iu-1)) {
@@ -1561,7 +1561,7 @@ sub read_bth {
         <$fh>;
         for ($k=1; $k<=$kmx; $k++) {
             $line = <$fh>;
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             ($h[$k][$jw], @vals) = split(/,/, $line);
             for ($i=$iu-1; $i<=$id+1; $i++) {
@@ -1691,7 +1691,7 @@ sub read_bth_slice {
 #       First line should be segment numbers
 #       W2 doesn't read these, but we need them
         $line = <$fh>;
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         (undef, @vals) = split(/,/, $line);
         $val_index = -99;
@@ -1721,7 +1721,7 @@ sub read_bth_slice {
         <$fh>;
         $k = 0;
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             next if ($line eq "");
             $k++;
@@ -2081,13 +2081,13 @@ sub read_w2_met_file {
     $line = <$fh>;
     if ($comma_delimited) {
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             @fields = split(/,/, $line);
             $ts_data{$fields[0]} = $fields[$field];
         }
     } else {
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $jd = substr($line,0,8);
             $ts_data{$jd} = substr($line,8*$field,8);
         }
@@ -2155,9 +2155,11 @@ sub read_w2_timeseries {
 #   Read the file
     if ($file_type eq "W2 TSR format") {
         $line = <$fh>;
+        $line =~ s/\R\z//;
         if ($line !~ /^JDAY,DLT\(s\),ELWS\(m\),T2\(C\),U/) {
             return &pop_up_error($parent, "Incorrect file type ($file_type):\n$file");
         }
+        $line =~ s/,+$//;
         @parms = split(/,/, substr($line,5));
         for ($i=0; $i<=$#parms; $i++) {
             $parms[$i] =~ s/^\s+//;
@@ -2170,7 +2172,7 @@ sub read_w2_timeseries {
         $line = <$fh>;
         $line = <$fh>;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @fields) = split(/,/, $line);
             $dt = &jdate2date($jd + $begin_jd -1);
             $ts_data{$dt} = $fields[$value_field];
@@ -2194,8 +2196,8 @@ sub read_w2_timeseries {
         if ($line =~ /^\$Concentration/ || $line =~ /^Derived/ || $line =~ /^\$STR WITHDRAWAL/) {
             $line = <$fh>;
             $line = <$fh>;   # check headers on third line
-            chomp $line;
-            $line  =~ s/,+$//;
+            $line =~ s/\R\z//;
+            $line =~ s/,+$//;
             @parms = split(/,/, substr($line,5));
             for ($i=0; $i<=$#parms; $i++) {
                 $parms[$i] =~ s/^\s+//;
@@ -2219,7 +2221,7 @@ sub read_w2_timeseries {
             $line = <$fh>;
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @fields) = split(/,/, $line);
             $dt  = &jdate2date($jd + $begin_jd -1);
             $val = $fields[$value_field];
@@ -2254,7 +2256,7 @@ sub read_w2_timeseries {
         }
         $line = <$fh>;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @fields) = split(/,/, $line);
             $dt = &jdate2date($jd + $begin_jd -1);
             $ts_data{$dt} = $fields[$value_field];
@@ -2278,11 +2280,11 @@ sub read_w2_timeseries {
             if ($line !~ /^ Withdrawals: \# of withdrawals:.* outlet temperatures$/) {
                 return &pop_up_error($parent, "Incorrect file type ($file_type):\n$file");
             }
-            chomp $line;
+            $line =~ s/\R\z//;
             ($nout = $line) =~ s/ Withdrawals: \# of withdrawals:(\d+) outlet temperatures/$1/;
         }
-        $line = <$fh>;
-        chomp $line;
+        $line  = <$fh>;
+        $line  =~ s/\R\z//;
         $line  =~ s/,+$//;
         @parms = split(/,/, $line);
         if ((shift @parms) !~ /JDAY/) {
@@ -2302,7 +2304,7 @@ sub read_w2_timeseries {
             return &pop_up_error($parent, "Parameter mismatch ($parm):\n$file");
         }
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @fields) = split(/,/, $line);
             $dt = &jdate2date($jd + $begin_jd -1);
             $ts_data{$dt} = $fields[$value_field];
@@ -2327,7 +2329,7 @@ sub read_w2_timeseries {
         $line = <$fh>;
         $line = <$fh>;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @fields) = split(/,/, $line);
             $dt  = &jdate2date($jd + $begin_jd -1);
             $val = $fields[$value_field];
@@ -2353,10 +2355,10 @@ sub read_w2_timeseries {
         $line = <$fh>;
         $line = <$fh>;
         while (defined($line = <$fh>)) {
-            chomp $line;
-            $jd  = substr($line,0,8);
-            $dt  = &jdate2date($jd + $begin_jd -1);
-            $val = substr($line,8*$value_field,8);
+            $line =~ s/\R\z//;
+            $jd   = substr($line,0,8);
+            $dt   = &jdate2date($jd + $begin_jd -1);
+            $val  = substr($line,8*$value_field,8);
             if (defined($val) && $val != -99.) {
                 $ts_data{$dt} = $val;
             } else {
@@ -2438,7 +2440,7 @@ sub read_w2_layer_outflow {
     $line = <$fh>;
     while (defined($line = <$fh>)) {
         if ($nl % ($nskip+1) == 0) {
-            chomp $line;
+            $line =~ s/\R\z//;
             ($jd, @flows) = split(/,/, $line);
             $dt = &jdate2date($jd + $begin_jd -1);
 
@@ -2622,6 +2624,7 @@ sub scan_w2_spr_file {
 
 #   Determine the first parameter, which is on the second line
     $line = <$fh>;
+    $line =~ s/\R\z//;
     $line =~ s/^\s+|\s+$//g;
     $line =~ s/,+$//;
     if ($line =~ /^\"/) {
@@ -2641,6 +2644,7 @@ sub scan_w2_spr_file {
 #   The parameter in the first field may have quotation marks around it
 #     and may have a comma within it. Care is taken to handle that case separately.
     while ($jd == $first_jd && defined($line = <$fh>)) {
+        $line =~ s/\R\z//;
         $line =~ s/^\s+|\s+$//g;
         $line =~ s/,+$//;
         if ($line =~ /^\"/) {
@@ -2807,7 +2811,7 @@ sub read_w2_spr_file {
     $last_jd_div  = -9999;
     $last_jd_temp = -9999;
     while (defined($line = <$fh>)) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/^\s+//;
         $line =~ s/,+$//;
         if ($line =~ /^\"/) {
@@ -3121,7 +3125,7 @@ sub read_w2_flowtemp {
         $line = <$fh>;
     }
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/^\s+//;
         ($jd, $seg, @parms) = split(/\s+/, $line);
         $dt = &jdate2date($jd + $begin_jd -1);
@@ -3222,7 +3226,7 @@ sub read_w2_flowtemp_alt {
         $line = <$fh>;
     }
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/^\s+//;
         ($jd, $seg, @parms) = split(/\s+/, $line);
         if ($jd != $last_jd) {
@@ -3316,7 +3320,7 @@ sub read_w2_heatfluxes {
     while (defined($line = <$fh>)) {
         next if ($line =~ /^\#/);
         next if ($line =~ /^JDAY/);
-        chomp $line;
+        $line =~ s/\R\z//;
         ($jd, $seg, @fields) = split(/,/, $line);
         $dt = &jdate2date($jd + $begin_jd -1);
         if ($segnum =~ /all/i) {
@@ -3371,7 +3375,7 @@ sub scan_w2_wlevel {
 #   Scan the first data line
     $line = <$fh>;
     $linelength = length($line);
-    chomp $line;
+    $line =~ s/\R\z//;
     $line =~ s/^\s+//;
     ($first_jd, @fields) = split(/,/, $line);
 
@@ -3380,7 +3384,7 @@ sub scan_w2_wlevel {
         $nl = 1;
         $nf = 0;
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\s+//;
             ($last_jd, @fields) = split(/,/, $line);
             $nl++;
@@ -3397,7 +3401,7 @@ sub scan_w2_wlevel {
         }
         $line = <$fh>;
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\s+//;
             ($last_jd, @fields) = split(/,/, $line);
         }
@@ -3501,7 +3505,7 @@ sub read_w2_wlevel {
         return &pop_up_error($parent,
                              "File not consistent with W2 Water Level (wl) format:\n$file");
     }
-    chomp $line;
+    $line =~ s/\R\z//;
     $line =~ s/,+$//;
     $line =~ s/,SEG$//;
     @segs = split(/,/, substr($line,5));
@@ -3519,7 +3523,7 @@ sub read_w2_wlevel {
         }
         while (defined( $line = <$fh> )) {
             if ($nl % ($nskip+1) == 0) {
-                chomp $line;
+                $line =~ s/\R\z//;
                 $line =~ s/^\s+//;
                 $line =~ s/,+$//;
                 ($jd, @vals) = split(/,/, $line);
@@ -3554,7 +3558,7 @@ sub read_w2_wlevel {
         if ($nochecks) {
             while (defined( $line = <$fh> )) {
                 if ($nl % ($nskip+1) == 0) {
-                    chomp $line;
+                    $line =~ s/\R\z//;
                     $line =~ s/^\s+//;
                     $line =~ s/,+$//;
                     ($jd, @vals) = split(/,/, $line);
@@ -3586,7 +3590,7 @@ sub read_w2_wlevel {
                 }
             }
             $line = <$fh>;
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\s+//;
             $line =~ s/,+$//;
             ($jd, @oldvals) = split(/,/, $line);
@@ -3597,7 +3601,7 @@ sub read_w2_wlevel {
             @oldvals4 = @oldvals3 = @oldvals2 = @oldvals;
 
             while (defined( $line = <$fh> )) {
-                chomp $line;
+                $line =~ s/\R\z//;
                 $line =~ s/^\s+//;
                 $line =~ s/,+$//;
                 ($jd, @vals) = split(/,/, $line);
@@ -3716,6 +3720,7 @@ sub scan_w2_cpl_file {
     $line = <$fh>;
     if ($line =~ /^ TITLE=\"CE-QUAL-W2\"/) {
         $line = <$fh>;
+        $line =~ s/\R\z//;
         if ($line =~ /^VARIABLES=\"Distance, m\",\"Elevation, m\",\"U/) {
             $tecplot = 1;
             $cpl_names[0] = "Temperature";
@@ -3827,7 +3832,7 @@ sub scan_w2_cpl_file {
             while (defined($line = <$fh>)) {
                 $nl++;
                 last if ($line =~ /^New date /);
-                chomp $line;
+                $line =~ s/\R\z//;
                 next if (length($line) != 38 || $line !~ /[a-zA-Z]/);
                 next if ($line =~ /          BHR$/ ||
                          $line =~ /           QC$/ ||
@@ -4008,6 +4013,7 @@ sub read_w2_cpl_file {
 #   Tackle Tecplot format first
     if ($tecplot) {
         $line = <$fh>;
+        $line =~ s/\R\z//;
         if ($line !~ /^ TITLE=\"CE-QUAL-W2\"/) {
             return &pop_up_error($parent,
                                  "Inconsistent format for W2 contour file:\n$file");
@@ -4096,7 +4102,7 @@ sub read_w2_cpl_file {
                 $next_nl += 5000;
                 &update_progress_bar($pbar, $nl);
             }
-            chomp $line;
+            $line =~ s/\R\z//;
 
 #           End of data for a particular date
             if ($line =~ /^TEXT X=/) {
@@ -4269,7 +4275,7 @@ sub read_w2_cpl_file {
         $kmx  = substr($line,8,10) +0;
         for ($jb=$bs[$jw]; $jb<=$be[$jw]; $jb++) {
             $line = <$fh>;
-            chomp $line;
+            $line =~ s/\R\z//;
             if (substr($line,0, 8) +0 != $us[$jb] ||
                 substr($line,8,10) +0 != $ds[$jb]) {
                 return &pop_up_error($parent,
@@ -4277,7 +4283,7 @@ sub read_w2_cpl_file {
             }
             $i = $us[$jb];
             while (defined($line = <$fh>)) {
-                chomp $line;
+                $line =~ s/\R\z//;
                 $line =~ s/^\s+//;
                 @vals = split(/\s+/, $line);
               # for ($j=0; $j<=$#vals; $j++) {
@@ -4289,7 +4295,7 @@ sub read_w2_cpl_file {
         }
         $i = 1;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\s+//;
             @vals = split(/\s+/, $line);
           # for ($j=0; $j<=$#vals; $j++) {
@@ -4300,7 +4306,7 @@ sub read_w2_cpl_file {
         }
         $k = 1;
         while (defined($line = <$fh>)) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/^\s+//;
             @vals = split(/\s+/, $line);
           # for ($j=0; $j<=$#vals; $j++) {
@@ -4313,7 +4319,7 @@ sub read_w2_cpl_file {
 #       Skip forward to line with "New date" and set KT
         while (defined($line = <$fh>)) {
             if ($line =~ /^New date /) {
-                chomp $line;
+                $line  =~ s/\R\z//;
                 ($jd   = $line) =~ s/^New date\s+([0-9\.]+)\s+.*$/$1/;
                 $dt    = &jdate2date($jd + $begin_jd -1);
                 $dt_ok = 1;
@@ -4321,7 +4327,7 @@ sub read_w2_cpl_file {
                     $dt_ok = 0 if ($dt < $dt_begin || $dt > $dt_end);  # date will be skipped
                 }
                 $line = <$fh>;
-                chomp $line;
+                $line =~ s/\R\z//;
                 $kt   = $line +0;
                 last;
             }
@@ -4337,7 +4343,7 @@ sub read_w2_cpl_file {
                 $next_nl += 5000;
                 &update_progress_bar($pbar, $nl);
             }
-            chomp $line;
+            $line =~ s/\R\z//;
             if ($line =~ /^New date /) {
                 if ($dt_ok && $nd % ($nskip+1) == 0) {
                     $cpl_data{$dt}{kt}        = $kt;
@@ -4361,7 +4367,7 @@ sub read_w2_cpl_file {
                 }
                 $line = <$fh>;
                 $nl++;
-                chomp $line;
+                $line =~ s/\R\z//;
                 $kt   = $line +0;
                 $mode = "cus";
             }
@@ -4390,7 +4396,7 @@ sub read_w2_cpl_file {
                         $next_nl += 5000;
                         &update_progress_bar($pbar, $nl);
                     }
-                    chomp $line;
+                    $line =~ s/\R\z//;
                     $line =~ s/^\s+//;
                     @vals = split(/\s+/, $line);
                     for ($j=0; $j<=$#vals; $j++) {
@@ -4423,7 +4429,7 @@ sub read_w2_cpl_file {
                             &update_progress_bar($pbar, $nl);
                         }
                         next if ($tseg > 0 && $tseg != $i);
-                        chomp $line;
+                        $line =~ s/\R\z//;
                         $line =~ s/^\s+//;
                         @vals = split(/\s+/, $line);
                         for ($j=0; $j<=$#vals; $j++) {
@@ -4474,7 +4480,7 @@ sub read_w2_cpl_file {
                             &update_progress_bar($pbar, $nl);
                         }
                         next if ($tseg > 0 && $tseg != $i);
-                        chomp $line;
+                        $line =~ s/\R\z//;
                         $line =~ s/^\s+//;
                         @vals = split(/\s+/, $line);
                         for ($j=0; $j<=$#vals; $j++) {
@@ -4682,6 +4688,7 @@ sub scan_w2_rlcon_file {
         $parm = $1;
         $meta = $2;         # begin branch number
         $line = <$fh>;
+        $line =~ s/\R\z//;
         $line =~ s/\s+$//;
         $line =~ s/,+$//;
         if (($parm eq "T"  &&  $line =~ /^ JDAY,DISTANCE\(m\),TEMPERATURE\(C\)/i) ||
@@ -4867,6 +4874,7 @@ sub read_w2_rivcon_file {
         $dist1   = -999;
         $last_dt = -999;
         while (defined($line = <$fh>)) {
+            $line =~ s/\R\z//;
             $line =~ s/\s+$//;
             $line =~ s/,+$//;
             ($jd, @fields) = split(/,/, $line);
@@ -4906,6 +4914,7 @@ sub read_w2_rivcon_file {
     } else {
         $next_nl = 50;
         while (defined($line = <$fh>)) {
+            $line =~ s/\R\z//;
             $line =~ s/\s+$//;
             $line =~ s/,+$//;
             ($jd, @fields) = split(/,/, $line);
@@ -5033,6 +5042,7 @@ sub read_w2_lakecon_file {
         $next_nl = 1000;
         $last_dt = -999;
         while (defined($line = <$fh>)) {
+            $line =~ s/\R\z//;
             $line =~ s/\s+$//;
             $line =~ s/,+$//;
             ($jd, @fields) = split(/,/, $line);
@@ -5068,6 +5078,7 @@ sub read_w2_lakecon_file {
     } else {
         $next_nl = 50;
         while (defined($line = <$fh>)) {
+            $line =~ s/\R\z//;
             $line =~ s/\s+$//;
             $line =~ s/,+$//;
             ($jd, @fields) = split(/,/, $line);
@@ -5176,6 +5187,7 @@ sub read_w2_particle_config {
     $np = 0;
     for ($n=0; $n<$nrel; $n++) {
         $line = <$fh>;
+        $line =~ s/\R\z//;
         $line =~ s/^\s+|[,\s]+$//g;
         (undef, $seg, $ktop, $kbot, undef, undef, undef, $jd) = split(/,/, $line);
         $jd = sprintf("%g", &max($jd, $jd_start));
@@ -5326,6 +5338,7 @@ sub scan_w2_particle_file {
             $next_nl += $nl_add;
             $nf = &update_alt_progress_bar($pbar_img, $nl, $nf);
         }
+        $line =~ s/\R\z//;
         $line =~ s/^\s+|\s+$//g;
         next if ($line eq "" || $line =~ /^TEXT /);
         if ($line =~ /ZONE T=\"JDAY.+\", I=(\s*\d+), F=POINT/) {
@@ -5449,6 +5462,7 @@ sub read_w2_particle_file {
             $next_nl += $nl_add;
             &update_progress_bar($pbar, $nl);
         }
+        $line =~ s/\R\z//;
         $line =~ s/^\s+|\s+$//g;
         next if ($line eq "" || $line =~ /^TEXT /);
         if ($line =~ /^VARIABLES /) {
@@ -6583,7 +6597,7 @@ sub read_libby_config {
 #   Read the expected metadata
     $fh_pos = 0;
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         last if ($date_found);
@@ -6672,7 +6686,7 @@ sub read_libby_config {
 #   Need to apply a consistent date format, either YYYYMMDD or YYYYMMDDHHmm.
     if ($date_only) {
         while (defined( $line = <$fh> )) {
-            chomp $line;
+            $line =~ s/\R\z//;
             $line =~ s/,+$//;
             ($date_found, $date_only) = &found_date($line);
             last if ($date_found && ! $date_only);
@@ -6684,7 +6698,7 @@ sub read_libby_config {
 #   Read the data. Expect date, then JDAY, then the number of open bulkheads
 #     in rows 1-max of first wet well, followed by the same info for other wet wells.
     while (defined( $line = <$fh> )) {
-        chomp $line;
+        $line =~ s/\R\z//;
         $line =~ s/,+$//;
         ($date_found, $date_only) = &found_date($line);
         next if (! $date_found);

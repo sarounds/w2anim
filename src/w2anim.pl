@@ -3,7 +3,7 @@
 #
 #  W2 Animator
 #  Perl Tcl/Tk Version
-#  Copyright (c) 2022-2026, Stewart A. Rounds
+#  Copyright (c) 2022-2027, Stewart A. Rounds
 #
 #  Contact:
 #    Stewart A. Rounds
@@ -40,13 +40,13 @@ my  ($filepath);
 $load_w2a = (defined($ARGV[0]) && $ARGV[0] =~ /.+\.w2a$/) ? $ARGV[0] : "";
 
 # Set the version.
-$version = "1.8.1 [13-Sep-2026]";
+$version = "1.8.2 [1-Jan-2027]";
 
 # Print message to screen.
 print << "end_of_input";
 W2 Animator
 Version $version
-Copyright (c) 2022-2026, Stewart A. Rounds
+Copyright (c) 2022-2027, Stewart A. Rounds
 
 This is free software and may be redistributed and/or modified
 under the terms of the GNU General Public License as published
